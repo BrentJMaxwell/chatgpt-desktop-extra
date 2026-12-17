@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.1 · 17 December 2026
+
+- Require the tested OpenAI desktop series to avoid installing the unrelated package with the same name.
+- Check OpenAI's signed Arch repository and test the patched webview without launching ChatGPT.
+- Add an animated walkthrough, Arch package verification and a release recipe for AUR maintainers.
+
 ## 0.2.0 · 16 December 2026
 
 - Browse 141 imported light and dark palettes alongside the four original scenes and System.

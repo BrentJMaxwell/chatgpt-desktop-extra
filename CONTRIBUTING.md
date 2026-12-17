@@ -40,6 +40,40 @@ makepkg -f --clean
 
 Open **✦**, switch themes, then check search and favourites in the full Codex model list. Confirm that a second launch refuses the occupied profile. Quit fully before checking that the standard app still opens. Avoid sending a paid request during testing.
 
+## Check the latest OpenAI package
+
+Run `./tools/check-upstream` on x86-64 Arch with Bash, Python, Node.js, asar, curl, GnuPG, libarchive and coreutils. Allow 5 GiB of temporary space. It downloads the signed index, checks the OpenAI key against a pinned digest and verifies the package digest and signature. It reuses the matching pacman cache file when available. Otherwise expect a download of about 530 MiB.
+
+The check prepares an isolated desktop, unpacks the result and verifies both the gallery entry point and model menu JavaScript. It never launches the app, installs an update or signs in. Still check the real UI before releasing. If the key changes, verify the new key independently before changing the pin.
+
+Gitea schedules this check daily at 19:17 UTC (06:17 AEDT or 05:17 AEST the next day) and on pushes to `main`. Pull requests and pushes to `development` and `main` run `./tools/verify` with Gitleaks, the tests above and a package build. Use an isolated, disposable Docker runner labelled `ubuntu-latest` with no host mounts, Docker socket or private credentials in jobs. Queued jobs have not run.
+
+### Run a daily check locally
+
+From a reviewed release checkout, copy a fixed snapshot and enable the user timer. Repeat the copy when you upgrade Extra. A checkout change cannot change the scheduled code.
+
+```sh
+dest="$HOME/.local/lib/chatgpt-extra-check"
+install -Dm755 tools/check-upstream "$dest/tools/check-upstream"
+install -Dm644 extra.py "$dest/extra.py"
+install -Dm644 -t "$dest/ui" ui/*.js ui/*.css
+install -Dm644 -t "$HOME/.config/systemd/user" tools/chatgpt-extra-check.*
+systemctl --user daemon-reload
+systemctl --user enable --now chatgpt-extra-check.timer
+systemctl --user start chatgpt-extra-check.service
+journalctl --user -u chatgpt-extra-check.service -n 25
+```
+
+The timer runs between 06:17 and 06:27 local time. Stop future checks with `systemctl --user disable --now chatgpt-extra-check.timer`.
+
+## Publish a release
+
+1. Update `PKGBUILD` and the changelog. Run `./tools/verify` and `./tools/check-upstream` on the release commit.
+2. After review, tag the tested commit as `v<version>` and push the tag. Verify the public archive matches the reviewed tree.
+3. Run `./tools/aur` from that checkout. It verifies the tagged recipe and builds the standalone package in a new temporary directory.
+4. Inspect the package, build metadata and licences. Publish the package with release notes and a `sha256sum` file named `SHA256SUMS`.
+5. Review the generated `PKGBUILD` and `.SRCINFO`. Submit only those files to the AUR package repository after verifying its ownership.
+
 ## Where to look
 
 - [extra.py](extra.py) prepares the cache, checks profile locks and patches version-specific menu hooks. Keep compatibility checks strict and leave system files alone.

@@ -11,7 +11,9 @@
   <a href="CONTRIBUTING.md">Contribute</a>
 </p>
 
-![Honu Lagoon playing in the live preview beside the theme gallery](docs/gallery.png)
+![Switching themes, adjusting the backdrop, saving Honu Lagoon and searching a sample model list](docs/demo.gif)
+
+[Still gallery preview](docs/gallery.png) · [Releases](https://build.maxwell.cloud/brent/chatgpt-desktop-extra/releases) · [Test runs](https://build.maxwell.cloud/brent/chatgpt-desktop-extra/actions)
 
 **146 appearances · 60 animated choices · x86-64 · [MIT](LICENSE)**
 
@@ -21,7 +23,23 @@ This is an independent community add-on. It has no affiliation with OpenAI or An
 
 ## Install
 
-Start with **Arch Linux or CachyOS** and the `chatgpt-bin` desktop package. The Codex CLI alone won't work. Install `base-devel` and `git` if needed. The recipe also requires Python, `asar`, `coreutils` and `libnotify`.
+Start with **Arch Linux or CachyOS** and the desktop from **OpenAI's Arch repository**. Check with `pacman -Qi chatgpt-bin`. You need OpenAI's build 26.1212.42035 or later. The similarly named AUR package and the standalone Codex CLI do not supply the required desktop files.
+
+### Install a release
+
+Download the Arch package and `SHA256SUMS` from the [same release](https://build.maxwell.cloud/brent/chatgpt-desktop-extra/releases). In a directory containing just those two files, check the digest before installing.
+
+```sh
+sha256sum -c --ignore-missing SHA256SUMS &&
+  sudo pacman -U ./chatgpt-desktop-extra-*.pkg.tar.zst
+chatgpt-desktop-extra --sandbox
+```
+
+The checksums can detect a damaged download. These community builds are unsigned. To review the source yourself, use the steps below.
+
+### Build from source
+
+Install `base-devel` and `git` if needed. The recipe also requires Python, `asar`, `coreutils` and `libnotify`.
 
 Review the [package recipe](PKGBUILD) and [launcher](extra.py), then build as your normal user.
 
@@ -62,12 +80,14 @@ Sandbox keeps separate local settings and history. It still runs as your Linux u
 
 After a `chatgpt-bin` update, quit and reopen Extra. The launcher detects the changed build and prepares a fresh copy. To check compatibility before you quit, run `chatgpt-desktop-extra --prepare`.
 
-To update **Extra itself**, run these commands from a clean checkout, review the changes and relaunch after installation.
+To update **Extra itself**, install the newer release package or run these commands from a clean checkout. Review the changes and relaunch after installation.
 
 ```sh
 git pull --ff-only
 makepkg -fsi
 ```
+
+To check the newest signed upstream build before installing it, see [compatibility checks](CONTRIBUTING.md#check-the-latest-openai-package).
 
 ### Troubleshooting
 

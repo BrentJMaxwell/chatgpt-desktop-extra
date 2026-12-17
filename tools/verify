@@ -1,0 +1,11 @@
+#!/usr/bin/bash
+set -euo pipefail
+cd "$(dirname "$0")/.."
+gitleaks git --redact --no-banner --log-opts=HEAD
+python -m unittest -v
+node --test test_models.cjs
+for file in ui/*.js; do node --check "$file"; done
+desktop-file-validate ./*.desktop
+node test_themes.cjs
+makepkg --nodeps --clean --force --noconfirm
+pacman -Qip "$(makepkg --packagelist)"

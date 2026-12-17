@@ -1,0 +1,55 @@
+#!/usr/bin/bash
+# Check the signed OpenAI repository without installing or starting ChatGPT.
+set -euo pipefail
+root=$(cd "$(dirname "$0")/.." && pwd)
+work=$(mktemp -d)
+trap 'rm -rf -- "$work"' EXIT
+cd "$work"
+export GNUPGHOME="$work"
+repo=https://persistent.oaistatic.com/codex-app-prod/linux/arch
+fetch() {
+    curl --proto '=https' --fail --location --silent --show-error --retry 2 \
+        --connect-timeout 15 --max-time 600 "$repo/$1" -o "$2"
+}
+
+# Pin the reviewed OpenAI public key. A rotation needs manual review.
+fetch 26.1212.42035/repository-signing-key.gpg signing.gpg
+echo '23e2cfbdef6afe95505f9e95a2cb63585da7ffe9b06a51ec08a32407c847d596  signing.gpg' | sha256sum -c -
+fetch x86_64/openai-chatgpt.db repo.db
+fetch x86_64/openai-chatgpt.db.sig repo.db.sig
+gpgv --keyring "$work/signing.gpg" repo.db.sig repo.db
+bsdtar -xOf repo.db 'chatgpt-bin-*/desc' > desc
+field() { awk -v key="%$1%" '$0 == key { getline; print }' desc; }
+file=$(field FILENAME)
+hash=$(field SHA256SUM)
+[[ $file =~ ^chatgpt-bin-[0-9.]+-[0-9]+-x86_64\.pkg\.tar\.zst$ && $hash =~ ^[a-f0-9]{64}$ ]] ||
+    { echo 'Unexpected repository metadata' >&2; exit 1; }
+echo "Checking $file ($hash)"
+if [[ -r /var/cache/pacman/pkg/$file ]]; then
+    cp --reflink=auto "/var/cache/pacman/pkg/$file" desktop.pkg
+else
+    fetch "x86_64/$file" desktop.pkg
+fi
+echo "$hash  desktop.pkg" | sha256sum -c -
+field PGPSIG | base64 -d > desktop.sig
+gpgv --keyring "$work/signing.gpg" desktop.sig desktop.pkg
+bsdtar -xf desktop.pkg usr/lib/chatgpt
+PYTHONPATH="$root" python -B - <<'PY'
+from pathlib import Path
+import subprocess
+import extra
+
+extra.SOURCE = Path("usr/lib/chatgpt").resolve()
+target = extra.build(Path.cwd(), sandbox=True)
+archive = target / "resources/webview.asar"
+subprocess.run(["asar", "extract", archive, "check"], check=True)
+web = Path("check/webview")
+if (web / "index.html").read_text().count(extra.TAG) != 1:
+    raise SystemExit("Missing gallery after repack")
+chunks = [p for p in (web / "assets/async").glob("*.js")
+          if b"const extras=useDesktopExtras(" in p.read_bytes()]
+if len(chunks) != 1:
+    raise SystemExit("Missing or duplicate model extension after repack")
+subprocess.run(["node", "--input-type=module", "--check"], input=chunks[0].read_bytes(), check=True)
+print("Gallery and model patch verified after repack")
+PY

@@ -1,0 +1,23 @@
+#!/usr/bin/bash
+# Generate a standalone AUR submission in a new directory, after tagging.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+source ./PKGBUILD
+out=$(mktemp -d)
+echo "AUR files in $out"
+source_url="$url/archive/v$pkgver.tar.gz"
+curl --proto '=https' -fsSL "$source_url" -o "$out/$pkgname-$pkgver.tar.gz"
+sum=$(sha256sum "$out/$pkgname-$pkgver.tar.gz")
+bsdtar -xOf "$out/$pkgname-$pkgver.tar.gz" "$pkgname/PKGBUILD" | cmp PKGBUILD -
+{
+    sed '/^# Package/,$d' PKGBUILD
+    echo 'source=("$pkgname-$pkgver.tar.gz::$url/archive/v$pkgver.tar.gz")'
+    echo "sha256sums=('${sum%% *}')"
+    echo
+    sed -n '/^# Package/,$p' PKGBUILD | sed 's|cd "$startdir"|cd "$srcdir/$pkgname"|'
+} > "$out/PKGBUILD"
+cd "$out"
+makepkg --printsrcinfo > .SRCINFO
+makepkg --verifysource
+makepkg --clean --noconfirm
+echo "Submit only PKGBUILD and .SRCINFO from $out"

@@ -1,0 +1,26 @@
+name: "Auto: Check OpenAI desktop compatibility"
+on:
+  schedule:
+    - cron: '17 19 * * *'
+  push:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  compatibility:
+    runs-on: ubuntu-latest
+    container: archlinux:base-devel
+    timeout-minutes: 30
+    steps:
+      - name: Install Arch tools
+        run: |
+          pacman -Syu --needed --noconfirm git python asar nodejs
+          useradd --create-home tester
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Verify signatures and exercise the real launcher on the latest desktop
+        run: |
+          cp -a . /home/tester/source
+          cd /home/tester/source
+          runuser -u tester -- ./tools/check-upstream
