@@ -1,0 +1,7 @@
+[Desktop Entry]
+Name=ChatGPT Extra — Sandbox
+Comment=Open ChatGPT Extra with a separate local profile
+Exec=/usr/bin/chatgpt-desktop-extra --sandbox
+Icon=chatgpt
+Type=Application
+Categories=Development;

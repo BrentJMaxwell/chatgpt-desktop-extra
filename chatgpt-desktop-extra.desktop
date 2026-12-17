@@ -1,0 +1,7 @@
+[Desktop Entry]
+Name=ChatGPT Extra
+Comment=Use animated themes and model favourites with your ChatGPT profile
+Exec=/usr/bin/chatgpt-desktop-extra
+Icon=chatgpt
+Type=Application
+Categories=Development;

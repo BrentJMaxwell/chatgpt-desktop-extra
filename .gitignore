@@ -1,0 +1,16 @@
+__pycache__/
+*.pkg.tar.*
+/pkg/
+/src/
+node_modules/
+.env
+.env.*
+*.log
+*.key
+*.pem
+auth.json
+.codex/
+.cache/
+.config/
+.venv/
+*.src.tar.*
