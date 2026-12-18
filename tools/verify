@@ -2,10 +2,12 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 gitleaks git --redact --no-banner --log-opts=HEAD
+node tools/assets.mjs dist
 python -m unittest -v
-node --test test_models.cjs
+NODE_PATH="${NODE_PATH:-}:/usr/lib/node_modules" node --test test_models.cjs test_picker.cjs
 for file in ui/*.js; do node --check "$file"; done
 desktop-file-validate ./*.desktop
 node test_themes.cjs
+node test_render.cjs
 makepkg --nodeps --clean --force --noconfirm
 pacman -Qip "$(makepkg --packagelist)"

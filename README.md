@@ -39,7 +39,7 @@ The checksums can detect a damaged download. These community builds are unsigned
 
 ### Build from source
 
-Install `base-devel` and `git` if needed. The recipe also requires Python, `asar`, `coreutils` and `libnotify`.
+Install `base-devel` and `git` if needed. The recipe also requires Python, `asar`, `coreutils`, `python-pyqt6`, `nodejs` and `acorn`.
 
 Review the [package recipe](PKGBUILD) and [launcher](extra.py), then build as your normal user.
 
@@ -62,6 +62,23 @@ Already have the dependencies? Run `./extra.py --sandbox` directly from the chec
 
 **Themes.** Press <kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>,</kbd> or click **✦**. Choose a thumbnail for a live preview. Try **Nord** with **Snow Pines**, then change **Background** to **None** to keep only the colours. Click **☆ Save** to find it under **Favourites**. Changes apply immediately. Select **System** to return to the desktop appearance.
 
+**Rendering** controls the cost of animation. Changes apply immediately and persist in the current profile.
+
+| Setting | What it does |
+| --- | --- |
+| **Quality** (default) | Draws the four original scenes at the window’s physical pixel size. Vector scenes such as Snow Pines keep their native animation timing. |
+| Balanced | Limits canvas width to 1,600 pixels. Targets 15 frames per second, 10 on battery when detected and 8 during input or scrolling. |
+| Efficiency | Limits canvas width to 960 pixels and targets 8 frames per second. |
+| Static | Keeps the artwork still. |
+
+For the four original backgrounds, **Quality motion** changes how often Extra draws a frame. All three options keep the same detail and animation speed.
+
+- **Display synchronised** (default) follows the display up to 60 frames per second. This uses the most power.
+- **Smooth** draws every second frame of that schedule. On a 60 Hz display it draws 30 frames per second.
+- **Original** keeps the 0.4.1 timing. It waits at least 40 milliseconds between frames, giving 20 frames per second at 60 Hz.
+
+Motion pauses when the window loses focus or becomes hidden. Extra respects reduced motion. Only the preview moves while the gallery is open.
+
 **Models.** In Codex, click the model in the composer and then its name to open the full list. Search by ID or filter by provider prefix. Star a model and choose **★ Saved** to find it again. The app still controls model availability and billing. Screenshots show an offline test catalogue.
 
 ## Choose a profile
@@ -80,6 +97,10 @@ Sandbox keeps separate local settings and history. It still runs as your Linux u
 
 After a `chatgpt-bin` update, quit and reopen Extra. The launcher detects the changed build and prepares a fresh copy. To check compatibility before you quit, run `chatgpt-desktop-extra --prepare`.
 
+To prepare the copy in the background after a package update, run `systemctl --user enable --now chatgpt-extra-prepare.path`. This optional watcher waits for pacman to finish. Check its last result with `systemctl --user status chatgpt-extra-prepare.service`. Disable it with `systemctl --user disable --now chatgpt-extra-prepare.path`.
+
+After a successful launch, Extra removes older idle cached builds. It keeps running builds and the most recent previous copy with full model support.
+
 To update **Extra itself**, install the newer release package or run these commands from a clean checkout. Review the changes and relaunch after installation.
 
 ```sh
@@ -91,9 +112,12 @@ To check the newest signed upstream build before installing it, see [compatibili
 
 ### Troubleshooting
 
-- **Model menu changed** — a desktop update may have changed the integration points. Use standard ChatGPT and [report the versions](https://build.maxwell.cloud/brent/chatgpt-desktop-extra/issues). Preparation was checked with `chatgpt-bin 26.1212.42035-1`.
+- **The model menu has changed** — select **Continue with themes** to use the native menu. Extra keeps your saved favourites. Update Extra to restore search, filters and stars.
+- **Unfamiliar layout** — use standard ChatGPT and check for an Extra update. Choose **Copy details** to [report the versions and error category](https://build.maxwell.cloud/brent/chatgpt-desktop-extra/issues). This copies no paths, chat content or logs.
 - **Profile already open** — fully quit the other app or choose Sandbox.
 - **Running low on space** — quit both Extra profiles before removing old `build-*` directories under `~/.cache/chatgpt-desktop-extra/`.
+
+For a terminal check, `chatgpt-desktop-extra --prepare` returns 0 for full support, 2 for themes only and 1 for a preparation failure. It opens no windows.
 
 To uninstall, run `sudo pacman -R chatgpt-desktop-extra`. The package leaves user data in place, including the separate profile under `~/.config/chatgpt-desktop-extra/sandbox/` by default.
 

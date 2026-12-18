@@ -1,5 +1,35 @@
 # Changelog
 
+## 0.4.2 · 18 December 2026
+
+- Synchronise Quality motion with the display by default, up to 60 frames per second.
+- Add Smooth and Original timing for the four original backgrounds. Keep the same resolution, detail and motion speed.
+- Test timing across 50, 60, 90, 120 and 144 Hz, including changes between displays.
+
+## 0.4.1 · 18 December 2026
+
+- Draw Northern Lights in two sections aligned to physical pixels. Keep the original curves, gradients and animation speed.
+- Move the five falling snow layers as groups. Split the settled snow into smaller regions so the 4K scene keeps its cabin and foreground.
+- Check fractional display scaling, the Northern Lights join and visible Snow Pines scenery at several points in the animation.
+
+## 0.4.0 · 18 December 2026
+
+- Default to native window resolution in Quality. Add Balanced, Efficiency and Static modes.
+- Load artwork on demand, reuse gallery cards during searches and release the cards on close.
+- Prepare desktop copies faster and keep the last working copy during cache cleanup.
+- Add an optional user service to prepare Extra after desktop package updates.
+
+## 0.3.1 · 18 December 2026
+
+- Fix a crash when opening the model picker in compressed desktop builds.
+- Verify that the patched function returns the model row before publishing the prepared copy.
+
+## 0.3.0 · 18 December 2026
+
+- Detect the model menu by structure across variable renames and badge changes.
+- Keep themes available when the menu changes and offer recovery actions in a desktop dialog.
+- Verify detached package signatures when OpenAI omits the signature from the signed index.
+
 ## 0.2.1 · 17 December 2026
 
 - Require the tested OpenAI desktop series to avoid installing the unrelated package with the same name.

@@ -1,5 +1,8 @@
-import { themes, animated, surface, svgFor } from './extra-scenes.js'
+import { themes, animated } from './extra-scenes.js'
 
+import { motion } from './extra-motion.js'
+
+const geometry = new WeakMap()
 // Only the desktop's top-level webview gets an overlay.
 if (window === window.top && document.getElementById('root')) startExtras()
 
@@ -11,7 +14,7 @@ function startExtras() {
 
   const key = 'desktop-extra.appearance.v1'
   const reduced = window.matchMedia('(prefers-reduced-motion: reduce)')
-  const defaults = { scene: 'aurora', background: '', strength: 30, motion: !reduced.matches, speed: 1, blur: 10 }
+  const defaults = { profile: 'quality', pacing: 'sync', scene: 'aurora', background: '', strength: 30, motion: !reduced.matches, speed: 1, blur: 10 }
   let prefs = { ...defaults }
   try {
     const saved = JSON.parse(localStorage.getItem(key))
@@ -19,6 +22,8 @@ function startExtras() {
       for (const field of Object.keys(defaults)) {
         if (typeof saved[field] === typeof defaults[field]) prefs[field] = saved[field]
       }
+      if (!['quality','balanced','efficiency','static'].includes(prefs.profile)) prefs.profile = 'quality'
+      if (!['sync','smooth','original'].includes(prefs.pacing)) prefs.pacing = defaults.pacing
       if (prefs.scene === 'off' || !Object.hasOwn(themes, prefs.background)) prefs.background = ''
       if (/^#[0-9a-f]{6}$/i.test(saved.accent)) prefs.accent = saved.accent
       if (reduced.matches) prefs.motion = false
@@ -46,6 +51,15 @@ function startExtras() {
           <strong></strong><button data-motion aria-label="Play or pause animation"></button>
         </div>
         <div class="extra-choice"><span></span><button data-save></button></div>
+        <label>Rendering <select name="profile">
+          <option value="quality">Quality</option><option value="balanced">Balanced</option>
+          <option value="efficiency">Efficiency</option><option value="static">Static</option>
+        </select></label>
+        <label>Quality motion <select name="pacing">
+          <option value="sync">Display synchronised</option>
+          <option value="smooth">Smooth</option>
+          <option value="original">Original</option>
+        </select></label>
         <label>Background <select name="background"><option value="">Theme default</option><option value="off">None</option></select></label>
         <label>Accent colour <input type="color" aria-label="Accent colour"></label>
         <label>Backdrop <input type="range" name="strength" min="0" max="80"><output></output></label>
@@ -80,8 +94,11 @@ function startExtras() {
   const category = find('[aria-label=Collection]')
   const save = find('[data-save]')
   const background = find('[name=background]')
-  const fullSurface = surface(stage)
-  const previewSurface = surface(find('.extra-art'))
+  const profile = find('[name=profile]')
+  const pacing = find('[name=pacing]')
+  const render = motion(stage, find('.extra-art'), draw)
+  profile.onchange = () => { prefs.profile = profile.value; apply() }
+  pacing.onchange = () => { prefs.pacing = pacing.value; apply() }
   const favourites = new Set()
   const starKey = 'desktop-extra.themes.v1'
   try {
@@ -94,6 +111,19 @@ function startExtras() {
   }
   const mode = () => (['dark','light'].includes(root.dataset.theme) && root.dataset.theme) || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light')
   const normalise = value => value.toLowerCase().replace(/[^a-z0-9]/g, '')
+  const cards = new Map()
+  const thumbnails = new IntersectionObserver(entries => {
+    for (const {target, isIntersecting} of entries) {
+      if (!isIntersecting || !target.isConnected || !panel.open) continue
+      thumbnails.unobserve(target)
+      target.src = target.dataset.src
+    }
+  }, {root: gallery, rootMargin: '100px'})
+  function clearGallery() {
+    thumbnails.disconnect()
+    gallery.replaceChildren()
+    cards.clear()
+  }
   function browse() {
     const group = category.value
     const query = normalise(search.value)
@@ -103,8 +133,13 @@ function startExtras() {
       if (group && !['saved', 'motion'].includes(group) && group !== themes[id].category) return false
       return normalise(themes[id].name).includes(query) || normalise(id.replace(/^cde-/, '')).includes(query)
     })
-    gallery.replaceChildren()
+    const fragment = document.createDocumentFragment()
+    const colourMode = mode()
     for (const id of matches) {
+      if (cards.has(id)) {
+        fragment.append(cards.get(id))
+        continue
+      }
       const theme = themes[id]
       const button = document.createElement('button')
       button.dataset.scene = id
@@ -113,14 +148,12 @@ function startExtras() {
       const sample = document.createElement('div')
       sample.className = 'extra-sample'
       const [accent, base, ink, muted] = theme[mode()]
-      const svg = svgFor(id, mode())
-      if (svg) {
+      const art = theme[colourMode + 'Art']
+      if (art) {
         const image = document.createElement('img')
-        image.loading = 'lazy'
         image.alt = ''
-        // A still image keeps the gallery from running dozens of animations.
-        const still = svg.replace('</svg>', '<style>*{animation-play-state:paused!important}</style></svg>')
-        image.src = 'data:image/svg+xml,' + encodeURIComponent(still)
+        image.dataset.src = '/assets/extra-still-' + art + '.svg'
+        thumbnails.observe(image)
         sample.append(image)
       } else if (theme.category === 'original' && animated(id)) {
         const thumbnail = document.createElement('canvas')
@@ -141,8 +174,10 @@ function startExtras() {
         delete prefs.accent
         apply()
       }
-      gallery.append(button)
+      cards.set(id, button)
+      fragment.append(button)
     }
+    gallery.replaceChildren(fragment)
     for (const canvas of gallery.querySelectorAll('canvas')) {
       const id = canvas.closest('button').dataset.scene
       draw(canvas, id, [themes[id].name, ...themes[id][mode()]], 2)
@@ -156,6 +191,8 @@ function startExtras() {
     if (favourites.has(prefs.scene)) favourites.delete(prefs.scene)
     else favourites.add(prefs.scene)
     try { localStorage.setItem(starKey, JSON.stringify([...favourites])) } catch { status.textContent = 'Session only' }
+    const card = cards.get(prefs.scene)
+    if (card) card.querySelector('span').textContent = (favourites.has(prefs.scene) ? '★ ' : '') + themes[prefs.scene].name
     const y = gallery.scrollTop
     browse()
     gallery.scrollTop = y
@@ -163,27 +200,14 @@ function startExtras() {
   }
   background.onchange = () => { prefs.background = background.value; apply() }
 
-  let frame, last = 0, elapsed = 0
   function refresh() {
-    cancelAnimationFrame(frame)
-    last = 0
-    const running = prefs.motion && !document.hidden && document.hasFocus()
     const scene = prefs.background || prefs.scene
-    const main = fullSurface(stage.hidden ? 'off' : scene, mode(), running, prefs.speed)
-    const mini = previewSurface(panel.open ? scene : 'off', mode(), running, prefs.speed)
-    if (!main && !mini) return
     const palette = [themes[scene].name, ...themes[scene][mode()]]
     palette[1] = prefs.accent || palette[1]
-    function paint(now) {
-      if (running) frame = requestAnimationFrame(paint)
-      if (last && now - last < 40 && running) return
-      if (last && running) elapsed += Math.min(100, now - last) * prefs.speed / 1000
-      last = now
-      if (main) draw(main, scene, palette, elapsed)
-      if (mini) draw(mini, scene, palette, elapsed)
-    }
-    paint(performance.now())
+    render({ scene, mode: mode(), palette, speed: prefs.speed, profile: prefs.profile, pacing: prefs.pacing,
+      play: prefs.motion && prefs.profile !== 'static' && !reduced.matches, open: panel.open })
   }
+  let selected
   function apply(savePrefs = true) {
     const theme = themes[prefs.scene]
     const [accent, base, ink, muted] = theme[mode()]
@@ -199,16 +223,24 @@ function startExtras() {
     colour.value = prefs.accent || accent
     colour.disabled = background.disabled = off
     background.value = prefs.background
-    for (const button of gallery.children) button.setAttribute('aria-pressed', button.dataset.scene === prefs.scene)
+    profile.value = prefs.profile
+    pacing.value = prefs.pacing
+    pacing.parentElement.hidden = prefs.profile !== 'quality' || !moving ||
+      themes[prefs.background || prefs.scene].category !== 'original'
+    if (selected !== prefs.scene) {
+      cards.get(selected)?.setAttribute('aria-pressed', false)
+      cards.get(prefs.scene)?.setAttribute('aria-pressed', true)
+      selected = prefs.scene
+    }
     find('strong').textContent = theme.name
     find('.extra-choice span').textContent = theme.category === 'original' ? 'Desktop Extra' : 'Claude Desktop Extra'
     find('.extra-preview').classList.toggle('is-static', !moving)
     save.textContent = favourites.has(prefs.scene) ? '★ Saved' : '☆ Save'
     save.setAttribute('aria-pressed', favourites.has(prefs.scene))
-    play.hidden = !moving || reduced.matches
+    play.hidden = !moving || reduced.matches || prefs.profile === 'static'
     play.textContent = prefs.motion ? 'Ⅱ  Pause' : '▷  Play'
     for (const range of ranges) {
-      range.disabled = off || (!moving && range.name !== 'blur') || (range.name === 'speed' && reduced.matches)
+      range.disabled = off || (!moving && range.name !== 'blur') || (range.name === 'speed' && play.hidden)
       range.value = prefs[range.name]
       range.nextElementSibling.value = range.value + ({ strength: '%', speed: '×', blur: 'px' })[range.name]
     }
@@ -230,10 +262,10 @@ function startExtras() {
     refresh()
   }
   new MutationObserver(() => {
-    if (panel.open) browse()
+    if (panel.open) { clearGallery(); browse() }
     apply(false)
   }).observe(root, { attributes: true, attributeFilter: ['data-theme'] })
-  panel.onclose = refresh
+  panel.onclose = () => { clearGallery(); refresh() }
   for (const button of panel.querySelectorAll('[data-close]')) button.onclick = () => panel.close()
   panel.querySelector('[data-reset]').onclick = () => { prefs = { ...defaults }; apply() }
   play.onclick = () => { prefs.motion = !prefs.motion; apply() }
@@ -249,30 +281,60 @@ function startExtras() {
       else launch.click()
     }
   }, true)
-  for (const event of ['resize', 'focus', 'blur']) window.addEventListener(event, refresh)
-  document.addEventListener('visibilitychange', refresh)
   reduced.onchange = () => { if (reduced.matches) prefs.motion = false; apply(false) }
   apply(false)
 }
 
-// Draw at a bounded resolution. All motion follows the same clock, including previews.
-function draw(canvas, scene, [, accent, base, glow], time) {
+// Keep geometry in the original design coordinates, independent of backing resolution.
+function draw(canvas, scene, [, accent, base, glow], time, profile = 'quality', size) {
+  const rect = canvas.getBoundingClientRect()
+  if (!rect.width || !rect.height) return
+  // Some Chromium surfaces report a logical box even at fractional scale.
+  const native = size?.scale === devicePixelRatio &&
+    Math.abs(size.width - rect.width * devicePixelRatio) <= 1 &&
+    Math.abs(size.height - rect.height * devicePixelRatio) <= 1
+  const pixels = native ? size.width : Math.round(rect.width * devicePixelRatio)
+  const limit = profile === 'efficiency' ? 960 : profile === 'balanced' ? 1600 : Infinity
+  const physicalWidth = Math.min(limit, pixels)
+  const physicalHeight = physicalWidth === pixels && native ? size.height :
+    Math.round(physicalWidth * rect.height / rect.width)
   const width = Math.min(1600, canvas.clientWidth)
-  if (!width) return
   const height = Math.round(width * canvas.clientHeight / canvas.clientWidth)
-  if (canvas.width !== width || canvas.height !== height) {
-    canvas.width = width
-    canvas.height = height
+  if (!width || !height) return
+  if (canvas.width !== physicalWidth || canvas.height !== physicalHeight) {
+    canvas.width = physicalWidth
+    canvas.height = physicalHeight
+    geometry.delete(canvas)
   }
-  const ctx = canvas.getContext('2d')
+  const ctx = canvas.getContext('2d', {alpha: false})
   if (!ctx) return
-  const sky = ctx.createLinearGradient(0, 0, 0, height)
-  sky.addColorStop(0, base)
-  sky.addColorStop(0.8, glow)
-  sky.addColorStop(1, base)
-  ctx.fillStyle = sky
+  ctx.setTransform(physicalWidth / width, 0, 0, physicalHeight / height, 0, 0)
+  const key = [width, height, accent, base, glow].join()
+  let cached = geometry.get(canvas)
+  if (cached?.key !== key) {
+    const sky = ctx.createLinearGradient(0, 0, 0, height)
+    sky.addColorStop(0, base)
+    sky.addColorStop(0.8, glow)
+    sky.addColorStop(1, base)
+    const wave = ctx.createLinearGradient(0, 0, 0, height * 0.78)
+    wave.addColorStop(0, accent + '00')
+    wave.addColorStop(0.48, accent + 'b0')
+    wave.addColorStop(1, glow + '00')
+    const ridges = [0, 1, 2].map(layer => {
+      const path = new Path2D()
+      path.moveTo(0, height)
+      for (let i = 0; i <= 60; i++) {
+        const ridge = Math.sin(i / 4 + layer) * 0.06 + Math.cos(i * 31.7) * 0.035
+        path.lineTo(i * width / 60, height * (0.68 + layer * 0.105 + ridge))
+      }
+      path.lineTo(width, height)
+      return path
+    })
+    cached = { key, sky, wave, ridges }
+    geometry.set(canvas, cached)
+  }
+  ctx.fillStyle = cached.sky
   ctx.fillRect(0, 0, width, height)
-  if (scene === 'off') return
   function disc(x, y, radius, fill) {
     ctx.fillStyle = fill
     ctx.beginPath()
@@ -299,17 +361,29 @@ function draw(canvas, scene, [, accent, base, glow], time) {
     }
   } else {
     for (let band = 0; band < 3; band++) {
-      const wave = ctx.createLinearGradient(0, 0, 0, height * 0.78)
-      wave.addColorStop(0, accent + '00')
-      wave.addColorStop(0.48, accent + 'b0')
-      wave.addColorStop(1, glow + '00')
-      ctx.fillStyle = wave
+      ctx.fillStyle = cached.wave
       ctx.beginPath()
       ctx.moveTo(0, 0)
+      let previousY
       for (let i = 0; i <= 100; i++) {
         const y = 0.39 + 0.09 * band + 0.14 * Math.sin(i / 17 + time / 4 + band)
           + 0.06 * Math.cos(i / 8 - time / 3)
-        ctx.lineTo(width * i / 100, height * y)
+        const x = width * i / 100
+        // Draw the same contour in two smaller paths. Split on a physical
+        // pixel boundary even at fractional zoom so the fills meet cleanly.
+        if (i === 50 && physicalWidth >= 100) {
+          const cut = Math.floor(physicalWidth / 2) * width / physicalWidth
+          const t = (x - cut) * 100 / width
+          const edge = height * (y + t * (previousY - y))
+          ctx.lineTo(cut, edge)
+          ctx.lineTo(cut, 0)
+          ctx.fill()
+          ctx.beginPath()
+          ctx.moveTo(cut, 0)
+          ctx.lineTo(cut, edge)
+        }
+        ctx.lineTo(x, height * y)
+        previousY = y
       }
       ctx.lineTo(width, 0)
       ctx.fill()
@@ -318,14 +392,7 @@ function draw(canvas, scene, [, accent, base, glow], time) {
   if (!orbit) {
     for (let layer = 0; layer < 3; layer++) {
       ctx.fillStyle = base + ['70', 'af', 'ff'][layer]
-      ctx.beginPath()
-      ctx.moveTo(0, height)
-      for (let i = 0; i <= 60; i++) {
-        const ridge = Math.sin(i / 4 + layer) * 0.06 + Math.cos(i * 31.7) * 0.035
-        ctx.lineTo(i * width / 60, height * (0.68 + layer * 0.105 + ridge))
-      }
-      ctx.lineTo(width, height)
-      ctx.fill()
+      ctx.fill(cached.ridges[layer])
     }
   }
   for (let i = 1; i < 145; i++) {

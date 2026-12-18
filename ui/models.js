@@ -19,10 +19,12 @@ function useDesktopExtras(React, original, active) {
 
   const h = React.createElement
   const source = id => id.includes('/') ? id.split('/')[0] : 'Native'
-  const entries = [...original.options, ...(original.sections ?? []).flatMap(group => group.options)]
-  if (!entries.length || entries.some(item => typeof item.id !== 'string')) {
-    return { list: original, controls: null, row: (_, native) => native }
-  }
+  const unchanged = { list: original, controls: null, row: (_, native) => native }
+  const sections = original?.sections ?? []
+  if (!Array.isArray(original?.options) || !Array.isArray(sections) ||
+      sections.some(group => !Array.isArray(group?.options))) return unchanged
+  const entries = [...original.options, ...sections.flatMap(group => group.options)]
+  if (!entries.length || entries.some(item => typeof item?.id !== 'string')) return unchanged
   const providers = [...new Set(entries.map(item => source(item.id)))].sort()
   const needle = query.toLowerCase().replace(/[^a-z0-9]/g, '')
   const select = options => options.filter(({ id }) => {
