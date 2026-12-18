@@ -1,0 +1,19 @@
+# User controls and data
+
+Open the gallery with **Ctrl + Shift + ,** or **✦**. Keep search, keyboard
+navigation, Escape, preview and reset usable on narrow windows. Preserve the
+choice of light and dark themes. Respect reduced motion and pause.
+
+Explain what failed, what still works and what the user can try. Keep details
+safe to share. Test the on-screen recovery path in a temporary profile.
+
+## Command line and storage
+
+- `chatgpt-desktop-extra` shares the installed desktop profile. Never open a second owner of a locked profile.
+- `--sandbox` selects separate settings and history. It uses the same operating system account.
+- `--prepare` builds the cache without opening the app. It can also prepare a sandbox.
+- The launcher keeps prepared files under the user's cache directory. They are rebuildable.
+- Gallery preferences and favourites belong to the webview profile. Keep existing identifiers stable.
+  Treat stored values as untrusted. Support missing settings and unavailable storage.
+
+See the [security guide](../SECURITY.md) before sharing diagnostics.
