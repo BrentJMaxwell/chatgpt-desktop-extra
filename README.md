@@ -156,7 +156,9 @@ To check the newest signed upstream build before installing it, see [compatibili
 
 - **The model menu has changed** — select **Continue with themes** to use the native menu. Extra keeps your saved favourites. Update Extra to restore search, filters and stars.
 - **Unfamiliar layout** — use standard ChatGPT and check for an Extra update. Choose **Copy details** to [report the versions and error category](https://build.maxwell.cloud/brent/chatgpt-desktop-extra/issues). This copies no paths, chat content or logs.
-- **Profile already open** — fully quit the other app or choose Sandbox.
+- **Profile already open** — choose **Quit** in the running app, then **Try again**. Choose **Open Sandbox** to keep the main session open.
+- **After a restart** — Extra lets ChatGPT recover abandoned locks automatically. If startup fails, quit both apps and retry.
+- **Unreadable or unfamiliar lock** — check access to your profile folder and quit ChatGPT on any computer sharing it. Leave the lock in place. If the warning persists, choose **Copy details** and report it.
 - **Running low on space** — quit both Extra profiles before removing old `build-*` directories under `~/.cache/chatgpt-desktop-extra/`.
 
 For a terminal check, `chatgpt-desktop-extra --prepare` returns 0 for full support, 2 for themes only and 1 for a preparation failure. It opens no windows.
