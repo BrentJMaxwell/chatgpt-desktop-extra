@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.4.4 · 18 December 2026
+
+- Add WebGL2 for First snow, Afterglow and Deep orbit. Keep the original Canvas artwork as a fallback and a user choice.
+- Add live background diagnostics with renderer, resolution, refresh, frame intervals and fallback status.
+- Compare all four originals against Canvas. Extend local measurements to the animated vector library and optional Linux energy counters.
+
 ## 0.4.3 · 18 December 2026
 
 - Draw Northern Lights in Quality with a WebGL2 shader by default. Keep Canvas as a selectable and automatic fallback.

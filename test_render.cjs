@@ -27,6 +27,11 @@ async function fixture(browser, root, prefs, light = false, deviceScaleFactor = 
     }
     const origFill=CanvasRenderingContext2D.prototype.fillRect
     window.framesPainted=0
+    const submit=WebGL2RenderingContext.prototype.drawArrays
+    WebGL2RenderingContext.prototype.drawArrays=function(mode,...args){
+      if(mode===this.TRIANGLES && this.canvas.getRootNode()===window.stage) window.framesPainted++
+      return submit.call(this,mode,...args)
+    }
     CanvasRenderingContext2D.prototype.fillRect=function(...args){
       if(this.canvas.getRootNode()===window.stage) window.framesPainted++
       return origFill.apply(this,args)
@@ -177,29 +182,42 @@ async function checkRenderer(browser) {
   if(accelerated){
     // Compare the unmasked art, so muted or missing layers cannot hide behind the UI.
     await page.addStyleTag({content:'#extra-stage{opacity:1!important;mask-image:none!important;mix-blend-mode:normal!important}#extra-toggle{visibility:hidden}'})
-    const shader=await page.screenshot()
-    await page.evaluate(()=>document.querySelector('#extra-toggle').click())
-    await page.selectOption('[name=renderer]','canvas')
-    await page.keyboard.press('Escape')
-    await page.waitForFunction(()=>stage.firstElementChild.dataset.renderer==='canvas')
-    const canvas=await page.screenshot()
-    const accuracy=await page.evaluate(async images=>{
-      const arrays=[]
-      for(const src of images){
-        const bmp=await createImageBitmap(await (await fetch('data:image/png;base64,'+src)).blob())
-        const ctx=new OffscreenCanvas(bmp.width,bmp.height).getContext('2d')
-        ctx.drawImage(bmp,0,0)
-        arrays.push(ctx.getImageData(0,0,bmp.width,bmp.height).data)
+    for (const id of ['winter','sunset','orbit','aurora']) {
+      await page.evaluate(()=>document.querySelector('#extra-toggle').click())
+      await page.click('[data-scene='+id+']')
+      if (id==='winter') {
+        await page.evaluate(()=>Object.defineProperty(navigator,'deviceMemory',{value:2,configurable:true}))
+        await page.selectOption('[name=renderer]','auto')
+        assert.equal(await surface(),'canvas')
       }
-      let absolute=0,large=0
-      for(let i=0;i<arrays[0].length;i++){
-        const delta=Math.abs(arrays[0][i]-arrays[1][i])
-        absolute+=delta
-        if(delta>12) large++
-      }
-      return {mean:absolute/arrays[0].length,large:large/arrays[0].length}
-    },[shader.toString('base64'),canvas.toString('base64')])
-    assert(accuracy.mean<1 && accuracy.large<.001,JSON.stringify(accuracy))
+      await page.selectOption('[name=renderer]','gpu')
+      if (id==='winter') await page.evaluate(()=>{delete navigator.deviceMemory})
+      await page.keyboard.press('Escape')
+      await page.waitForFunction(()=>stage.firstElementChild.dataset.renderer==='gpu')
+      const shader=await page.screenshot()
+      await page.evaluate(()=>document.querySelector('#extra-toggle').click())
+      await page.selectOption('[name=renderer]','canvas')
+      await page.keyboard.press('Escape')
+      await page.waitForFunction(()=>stage.firstElementChild.dataset.renderer==='canvas')
+      const canvas=await page.screenshot()
+      const accuracy=await page.evaluate(async images=>{
+        const arrays=[]
+        for(const src of images){
+          const bmp=await createImageBitmap(await (await fetch('data:image/png;base64,'+src)).blob())
+          const ctx=new OffscreenCanvas(bmp.width,bmp.height).getContext('2d')
+          ctx.drawImage(bmp,0,0)
+          arrays.push(ctx.getImageData(0,0,bmp.width,bmp.height).data)
+        }
+        let absolute=0,large=0
+        for(let i=0;i<arrays[0].length;i++){
+          const delta=Math.abs(arrays[0][i]-arrays[1][i])
+          absolute+=delta
+          if(delta>12) large++
+        }
+        return {mean:absolute/arrays[0].length,large:large/arrays[0].length}
+      },[shader.toString('base64'),canvas.toString('base64')])
+      assert(accuracy.mean<1 && accuracy.large<.001,id+' '+JSON.stringify(accuracy))
+    }
     await page.evaluate(()=>document.querySelector('#extra-toggle').click())
     await page.selectOption('[name=renderer]','gpu')
     await page.click('[data-motion]')
@@ -222,7 +240,7 @@ async function checkRenderer(browser) {
     await page.waitForFunction(()=>window.framesPainted>2)
   }
   await page.evaluate(()=>document.querySelector('#extra-toggle').click())
-  assert.equal(await page.inputValue('[name=renderer]'),'gpu')
+  assert.equal(await page.inputValue('[name=renderer]'),accelerated?'gpu':'auto')
   assert.match(await page.textContent('#extra-panel [role=status]'),/Using Canvas/)
   await page.selectOption('[name=renderer]','canvas')
   await page.keyboard.press('Escape')
@@ -237,6 +255,19 @@ async function checkRenderer(browser) {
   await page.reload()
   await page.waitForFunction(()=>window.framesPainted>2)
   assert.equal(await surface(),'canvas')
+  await page.click('#extra-toggle')
+  await page.click('[data-diagnostics]')
+  await page.waitForFunction(()=>document.querySelector('#extra-metrics').textContent.includes('fps'))
+  const metrics=()=>page.innerText('#extra-metrics')
+  assert.match(await metrics(),/Canvas 2D/)
+  assert.match(await metrics(),/1200 × 800/)
+  assert.match(await metrics(),/Fallback/)
+  assert(await page.locator('.extra-scenes').isHidden())
+  await page.click('[data-motion]')
+  await page.waitForFunction(()=>document.querySelector('#extra-metrics').textContent.includes('Paused'))
+  await page.keyboard.press('Escape')
+  await page.click('#extra-toggle')
+  assert(await page.locator('#extra-metrics').isHidden())
   assert.deepEqual(errors,[])
   await page.close()
   console.log('PASS renderer selection, WebGL2 unavailable'+(accelerated?', GPU drawing and context loss':''))

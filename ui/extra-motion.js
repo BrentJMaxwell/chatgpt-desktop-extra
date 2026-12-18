@@ -1,12 +1,13 @@
 import { svgFor, themes, animated } from './extra-scenes.js'
-import { aurora } from './extra-aurora.js'
+import { original } from './extra-aurora.js'
+import { monitor } from './extra-metrics.js'
 
-// One timeline per scene. Only the visible preview moves while the gallery is open.
+// One timeline per scene. Diagnostics switch from the preview to the full background.
 export function motion(stage, preview, draw) {
   const main = surface(stage)
   const mini = surface(preview)
   let frame, elapsed = 0, started, next, skip, current, state
-  let battery, busyUntil = 0
+  let battery, busyUntil = 0, stats
   function clock(now) {
     return elapsed + (started == null ? 0 : (now - started) * state.speed)
   }
@@ -42,10 +43,11 @@ export function motion(stage, preview, draw) {
       if (now < next) return
       next = interval ? Math.max(next + interval, now) : now + 40
     }
-    const view = state.open ? mini : main
+    const view = state.open && !state.metrics ? mini : main
     const time = clock(now)
     if (view.canvas) paint(view, time)
     else for (const a of view.animations) a.currentTime = time
+    stats?.draw(now)
   }
   function update(options = state) {
     if (!options) return
@@ -56,7 +58,7 @@ export function motion(stage, preview, draw) {
     cancelAnimationFrame(frame)
     const running = state.play && !document.hidden && document.hasFocus()
     started = running ? now : null
-    const active = state.open ? mini : main
+    const active = state.open && !state.metrics ? mini : main
     for (const view of [main, mini]) {
       const enabled = view === main ? !stage.hidden : state.open
       view.show(enabled ? current : 'off', state.mode)
@@ -70,6 +72,11 @@ export function motion(stage, preview, draw) {
       }
       paint(view, elapsed)
     }
+    stats?.stop()
+    if (state.metrics) {
+      const interval = cadence() || (main.canvas ? { sync: 1000/60, smooth: 1000/30, original: 40 }[state.pacing] : 0)
+      stats = monitor(state.metrics, main, stage, running, interval)
+    } else stats = null
     if (running && (active.canvas || (active.animations.length && cadence()))) {
       skip = false
       next = now + (cadence() || (state.pacing === 'original' ? 40 : 1000 / 60))
@@ -82,7 +89,7 @@ export function motion(stage, preview, draw) {
     const view = { animations: [], canvas: null, size: null, show, fallback }
     function mount(gpu) {
       const canvas = document.createElement('canvas')
-      if (gpu) view.shader = aurora(canvas, fallback)
+      if (gpu) view.shader = original(canvas, fallback, current)
       view.canvas = canvas
       canvas.dataset.renderer = gpu ? 'gpu' : 'canvas'
       canvas.style.cssText = 'width:100%;height:100%;display:block'
@@ -91,22 +98,28 @@ export function motion(stage, preview, draw) {
     function fallback() {
       view.shader?.dispose()
       view.shader = null
+      view.warning = 'Fallback · Using Canvas'
       mount(false)
       paint(view, clock(performance.now()))
       reportFallback()
+      if (state.metrics) queueMicrotask(() => update())
     }
     function reportFallback() {
       document.querySelector('#extra-panel [role=status]').textContent =
-        'GPU unavailable. Using Canvas. Switch to Canvas and back to retry.'
+        'GPU unavailable. Using Canvas. Switch to Compatibility and back to retry.'
     }
     function show(id, mode) {
-      const gpu = id === 'aurora' && state.profile === 'quality' && state.renderer === 'gpu'
+      // A separate graphics surface costs tens of MiB more on the three disc scenes.
+      const lowMemory = navigator.deviceMemory < 4 && id !== 'aurora'
+      const gpu = animated(id) && themes[id].category === 'original' && state.profile === 'quality' &&
+        (state.renderer === 'gpu' || (state.renderer === 'auto' && !lowMemory))
       const nextKey = id + mode + (gpu ? '-gpu' : '')
       if (key === nextKey) {
         if (gpu && !view.shader && state.open) reportFallback()
         return
       }
       key = nextKey
+      view.warning = ''
       view.shader?.dispose()
       view.shader = null
       if (!animated(id)) {
