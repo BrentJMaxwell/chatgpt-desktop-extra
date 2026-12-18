@@ -9,6 +9,15 @@ HELP = {
     "busy": ("This profile is already open",
              "Choose Quit in ChatGPT or Extra, then try again. Closing the window can leave it running.",
              "To keep your current session open, start Sandbox with separate settings and sign-in."),
+    "stale": ("ChatGPT closed while reopening this profile",
+              "Extra found a lock from an earlier session. Quit both apps, then try again.",
+              "If this continues, restart your computer. Leave the lock in place."),
+    "lock-access": ("Extra couldn't read the profile lock",
+                    "Check that your account can access the profile folder. Try again after restoring access.",
+                    "Keep the lock in place. Avoid running ChatGPT as root."),
+    "owner": ("Extra couldn't confirm who has this profile open",
+              "Quit ChatGPT and Extra on any computer using this profile, then try again.",
+              "Leave the lock in place. If this continues, copy the details and report the problem."),
     "lock": ("The profile lock looks unusual",
              "Quit ChatGPT and Extra on all devices using this profile. Restart your computer if needed.",
              "Leave the lock file in place to protect your session."),
@@ -106,9 +115,9 @@ def dialog(code, details, sandbox):
     actions = [("Close", 0)]
     if code == "picker":
         actions.append(("Continue with themes", 1))
-    elif code == "busy" and not sandbox:
+    elif code in ("busy", "lock", "lock-access", "owner", "stale") and not sandbox:
         actions.extend([("Open Sandbox", 2), ("Try again", 3)])
-    elif code in ("building", "changed", "space", "access", "busy"):
+    elif code in ("building", "changed", "space", "access", "busy", "lock", "lock-access", "owner", "stale"):
         actions.append(("Try again", 3))
     elif not sandbox and os.access("/usr/bin/chatgpt", os.X_OK):
         actions.append(("Open ChatGPT", 4))

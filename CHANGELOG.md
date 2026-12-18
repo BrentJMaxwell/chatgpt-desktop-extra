@@ -1,7 +1,11 @@
 # Changelog
 
-**Unreleased** · Pull requests into `main` must pass the signed ChatGPT compatibility check alongside the Arch build.
-Failed daily checks now share one Gitea issue with diagnostics and recovery steps.
+## 0.6.1 · 19 December 2026
+
+- Fix a false “This profile is already open” warning when Linux reuses a process or thread number after a restart.
+- Check the desktop executable and start time before launch. Let ChatGPT handle abandoned locks without deleting them in Extra.
+- Show separate recovery steps for a running desktop, an unreadable lock, uncertain ownership and a failed restart.
+- Require the signed compatibility check on pull requests into main. Report failed daily checks in one Gitea issue.
 
 ## 0.6.0 · 18 December 2026
 
