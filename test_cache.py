@@ -1,4 +1,5 @@
 """Exercise cache and archive guards against disposable files and real processes."""
+import os
 from pathlib import Path
 import shutil
 import subprocess
@@ -23,6 +24,8 @@ class CacheTests(unittest.TestCase):
         for p in [res / 'codex', res / 'linux-package-metadata.json', root / 'browser_crashpad_handler']:
             p.touch()
         (res / 'webview.asar').write_bytes(b'src="/assets/desktop-extra.js"')
+        # The cleanup order must survive coarse filesystem timestamps in CI.
+        os.utime(res / 'webview.asar', (1000 + n, 1000 + n))
         return root
 
     def active(self, root):
