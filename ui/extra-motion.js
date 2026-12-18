@@ -22,7 +22,7 @@ export function motion(stage, preview, draw) {
     const canvas = view.canvas
     if (!canvas) return
     try {
-      draw(canvas, current, state.palette, time / 1000, state.profile, view.size, view.shader)
+      draw(canvas, current, state.palette, time / 1000, state.profile, view.size, view.shader, state.environment)
     } catch (error) {
       if (!view.shader) throw error
       if (view.world) view.world.fail()

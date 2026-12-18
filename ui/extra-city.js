@@ -181,7 +181,7 @@ export function city(w){
     scale=.7+1.7*age;
     tint=vec4(.53,.22,.56,.06*(1.-age));
   `,'gl_FragColor=tint*vec4(1.,1.,1.,exp(-r*4.));')
-  sparks(w,4900,132,`
+  const rain=sparks(w,4900,132,`
     float age=fract(seed.y-t*(.68+.41*seed.z));
     p=vec3((seed.x-.5)*27.+age*1.26,age*12.,7.85-31.*seed.z);
     scale=.31;
@@ -220,6 +220,7 @@ export function city(w){
     float edge=1.-smoothstep(.07,.31,abs(lens-.72));
     gl_FragColor=tint*vec4(1.,1.,1.,edge*max(0.,q.y+.19)+.55*exp(-18.*dot(q+.34,q+.34)));`)
   drops.renderOrder=3
+  w.rain=[rain,drops]
   const a=traffic(w,1), b=traffic(w,-1)
   return t=>{a(t);b(t)}
 }

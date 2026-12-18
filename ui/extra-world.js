@@ -1,5 +1,6 @@
 import * as T from './extra-three.js'
 import { context } from './extra-gpu.js'
+import { environment } from './extra-environment.js'
 import { field } from './extra-field.js'
 import { orbital } from './extra-orbital.js'
 import { singularity } from './extra-singularity.js'
@@ -22,10 +23,10 @@ const scenes = {
 }
 
 export function world(canvas, fallback, id) {
-  return context(canvas,fallback,gl => build(gl,scenes[id]),true)
+  return context(canvas,fallback,gl => build(gl,id),true)
 }
 
-function build(gl, setup) {
+function build(gl, id) {
   const renderer = new T.WebGLRenderer({context:gl,canvas:gl.canvas,alpha:false,antialias:true})
   let error
   renderer.debug.onShaderError = (gl,p,v,f) => {
@@ -40,7 +41,9 @@ function build(gl, setup) {
   }
   const target = new T.Vector3()
   const w = {scene,camera,u,target}
+  let effects
   function dispose(){
+    effects?.dispose()
     scene.traverse(obj=>{
       obj.geometry?.dispose()
       obj.material?.dispose()
@@ -50,10 +53,11 @@ function build(gl, setup) {
     renderer.dispose()
   }
   try{
-    const move = setup(w)
+    const move = scenes[id](w)
     camera.lookAt(target)
+    effects=environment(w,id)
     let colour
-    const draw = (time,_,__,accent)=>{
+    const draw = (time,_,__,accent,base,glow,settings)=>{
       const {width,height} = gl.canvas
       if(u.resolution.value.x!==width || u.resolution.value.y!==height){
         u.resolution.value.set(width,height)
@@ -67,6 +71,7 @@ function build(gl, setup) {
       }
       u.t.value=time
       move?.(time)
+      effects.update(time,settings,accent)
       renderer.render(scene,camera)
       if(error) throw error
     }

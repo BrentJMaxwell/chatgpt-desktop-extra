@@ -79,6 +79,12 @@ Already have the dependencies? Run `./extra.py --sandbox` directly from the chec
 
 These are stylised scenes. All drawing runs locally. Browsing thumbnails does not load the 3D engine. The live preview and the conversation share one 3D renderer. Animated 3D needs WebGL2 with hardware acceleration. If the renderer stops, the gallery offers **Retry** and keeps the scene visible as a still. Choose **Compatibility** or **Static** to use a 4K still without loading the engine.
 
+Choose **Environment** under the live preview to adjust one scene. Start with the fixed camera or choose gentle drift, a slow orbit, a slow push or mouse parallax. Adjust **Travel** to limit the movement. **Pause** and reduced motion also stop the camera.
+
+Use the original lighting, a fixed time of day, **Local clock** (06:00 to 18:00) or **My schedule**. Light blends over 90 minutes around each change, including overnight schedules. The local clock needs no location access. Use **Tint with accent colour** to bring your chosen accent into the scene.
+
+Outdoor scenes support mist, rain, snow and storms. In Cosy Study the weather stays outside the window. Space and underwater scenes omit weather controls. Select **Restore this environment** to clear its custom settings. The still images keep the original view.
+
 **Rendering** controls the cost of animation. Changes apply immediately and persist in the current profile.
 
 | Setting | What it does |

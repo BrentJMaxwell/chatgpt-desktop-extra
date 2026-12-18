@@ -30,13 +30,16 @@ npx playwright install chromium
 node test_themes.cjs
 node test_render.cjs
 node test_worlds.cjs
+node test_environment.cjs
 ```
 
-For rendering changes, run `EXTRA_GPU=1 node test_render.cjs` and `EXTRA_GPU=1 node test_worlds.cjs` on a Linux machine with working OpenGL. This requests hardware acceleration. Check the renderer name in the benchmark output. Test with the default graphics memory budget so missing 4K tiles remain visible.
+For rendering changes, run `EXTRA_GPU=1 tools/verify` on a Linux machine with working OpenGL. This requests hardware acceleration, including fixed-time comparisons of camera, lighting, tint and weather changes. Check the renderer name in the benchmark output. Test with the default graphics memory budget so missing 4K tiles remain visible.
 
 Run `node tools/posters.cjs` after changing a 3D scene, then rebuild assets. The script renders a frame at seven seconds for each 4K still and thumbnail. Inspect both sizes before committing them. WebGL2 runs once per active scene. The player discards stale imports and releases the context on replacement.
 
 The hardware gate also measures all eight worlds at laptop and 4K sizes. Run `EXPECT_WORLD=1 LONG_CHAT=1 TRIALS=3 SAMPLE_MS=6000 SCENES=orbital-sunrise,cosy-study VARIANTS=auto node tools/benchmark.cjs dist dist` for a shorter comparison. The tool checks native dimensions and rejects an unexpected fallback.
+
+To exercise the optional controls, also set `WORLD_SETTINGS='{"camera":"orbit","amount":95,"light":"local","weather":"heavy","tint":true}'`. Each scene ignores unsupported weather. For a reproducible lighting comparison, substitute a fixed light setting such as `"dusk"`.
 
 Run `EXTRA_GPU=1 tools/verify` on an idle 60 Hz test host to compare four shaders with Canvas and test context loss. The compositor check requires 59 fps with at most two gaps over 25 ms at laptop and 4K sizes. Use `LONG_CHAT=1 SCENES=aurora,winter,sunset,orbit VARIANTS=baseline,gpu,canvas node tools/benchmark.cjs /path/to/previous/ui dist` to compare renderers behind 600 paragraphs. The trace measures Chromium display swaps before physical presentation. Set `TRACE=0` for an untraced CPU comparison. Linux graphics counters cover the browser GPU process when available. Package energy requires a readable CPU energy counter. Whole-system power requires a discharging battery sampled for at least 30 seconds.
 

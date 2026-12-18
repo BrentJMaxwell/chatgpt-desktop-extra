@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.5.1 · 18 December 2026
+
+- Adjust the camera, lighting, simulated weather and accent tint for each 3D environment. Keep the original camera and light by default.
+- Use a daily lighting schedule or follow the local clock. Weather runs locally without location or network access.
+- Restore one environment without changing the other scenes. Pause camera motion and mouse parallax with reduced motion.
+
 ## 0.5.0 · 18 December 2026
 
 - Choose from eight 3D environments. Explore Northern Lights 3D, Snow Pines 3D, Orbital Sunrise, Ocean at Dusk, Rainy Cyberpunk City, Tropical Lagoon, Cosy Study and Black Hole.

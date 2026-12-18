@@ -101,7 +101,8 @@ async function run(browser, system, size, name, variant) {
       if (this.canvas.getRootNode()===window.stage) window.draws++
       return fill.apply(this,args)
     }
-  }, {scene,renderer,profile:renderer || pacing || variant === 'baseline' ? 'quality' : variant,pacing,motion:scene===name})
+  }, {scene,renderer,profile:renderer || pacing || variant === 'baseline' ? 'quality' : variant,pacing,motion:scene===name,
+    environments:process.env.WORLD_SETTINGS ? {[scene]:JSON.parse(process.env.WORLD_SETTINGS)} : {}})
   await page.goto('http://test.local/')
   await page.waitForFunction(()=>window.stage?.firstElementChild, null,{timeout:5000})
   await sleep(Number(process.env.WARMUP || 1500))
