@@ -2,10 +2,18 @@
 import { mkdirSync, writeFileSync, copyFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { library, artwork } from '../ui/extra-library.js'
+import { worlds } from '../ui/extra-scenes.js'
 const dest = process.argv[2]
 mkdirSync(dest, { recursive: true })
-for (const file of ['desktop-extra.js','desktop-extra.css','extra-scenes.js','extra-motion.js','extra-aurora.js','extra-gpu.js','extra-metrics.js','extra-draw.js','models.js']) {
+for (const file of ['desktop-extra.js','desktop-extra.css','models.js',
+    ...['scenes','motion','aurora','gpu','metrics','draw','player','world','three','field',
+      'space','pines','horizon','orbital','singularity','winter','ocean','lagoon','city','study']
+      .map(name=>'extra-'+name+'.js')]) {
   copyFileSync(new URL('../ui/' + file, import.meta.url), join(dest, file))
+}
+for (const id of Object.keys(worlds)) for (const kind of ['still','thumb']) {
+  const file = 'extra-' + kind + '-' + id + '.webp'
+  copyFileSync(new URL('../ui/posters/' + file, import.meta.url), join(dest, file))
 }
 for (const [id, theme] of Object.entries(library)) {
   if (theme.category !== 'gaming') continue

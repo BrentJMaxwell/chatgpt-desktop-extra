@@ -1,11 +1,13 @@
 import { svgFor, themes, animated } from './extra-scenes.js'
 import { original } from './extra-aurora.js'
 import { monitor } from './extra-metrics.js'
+import { player, showWorld } from './extra-player.js'
 
 // One timeline per scene. Diagnostics switch from the preview to the full background.
 export function motion(stage, preview, draw) {
   const main = surface(stage)
   const mini = surface(preview)
+  const chooseWorld = player(update)
   let frame, elapsed = 0, started, next, skip, current, state
   let battery, busyUntil = 0, stats
   function clock(now) {
@@ -23,7 +25,8 @@ export function motion(stage, preview, draw) {
       draw(canvas, current, state.palette, time / 1000, state.profile, view.size, view.shader)
     } catch (error) {
       if (!view.shader) throw error
-      view.fallback()
+      if (view.world) view.world.fail()
+      else view.fallback()
     }
   }
   function tick(now) {
@@ -59,9 +62,11 @@ export function motion(stage, preview, draw) {
     const running = state.play && !document.hidden && document.hasFocus()
     started = running ? now : null
     const active = state.open && !state.metrics ? mini : main
+    const useWorld = themes[current].category === 'world' && (!stage.hidden || state.open)
+    const world = chooseWorld(useWorld ? current : null, state)
     for (const view of [main, mini]) {
       const enabled = view === main ? !stage.hidden : state.open
-      view.show(enabled ? current : 'off', state.mode)
+      view.show(enabled ? current : 'off', state.mode, enabled && world, active === view)
       if (!enabled) continue
       const native = running && active === view && !cadence()
       for (const a of view.animations) {
@@ -105,10 +110,19 @@ export function motion(stage, preview, draw) {
       if (state.metrics) queueMicrotask(() => update())
     }
     function reportFallback() {
-      document.querySelector('#extra-panel [role=status]').textContent =
+      document.querySelector('#extra-panel footer [role=status]').textContent =
         'GPU unavailable. Using Canvas. Switch to Compatibility and back to retry.'
     }
-    function show(id, mode) {
+    function show(id, mode, world, active) {
+      if (world) {
+        key = null
+        showWorld(view,shadow,world,active)
+        return
+      }
+      if (view.world) {
+        // The player still owns the context when moving between the two surfaces.
+        view.world = view.canvas = view.shader = null
+      }
       // A separate graphics surface costs tens of MiB more on the three disc scenes.
       const lowMemory = navigator.deviceMemory < 4 && id !== 'aurora'
       const gpu = animated(id) && themes[id].category === 'original' && state.profile === 'quality' &&
@@ -147,7 +161,7 @@ export function motion(stage, preview, draw) {
           if (key !== id + mode) return
           key = null
           shadow.replaceChildren()
-          document.querySelector('#extra-panel [role=status]').textContent = 'Artwork unavailable. Select another theme.'
+          document.querySelector('#extra-panel footer [role=status]').textContent = 'Artwork unavailable. Select another theme.'
         })
       }
     }

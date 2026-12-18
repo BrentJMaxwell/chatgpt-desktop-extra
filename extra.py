@@ -20,7 +20,7 @@ APP = Path(__file__).resolve().parent
 SOURCE_TREE = (APP / 'tools/assets.mjs').is_file()
 ASSETS = APP / ('dist' if SOURCE_TREE else 'ui')
 PICKER = APP / 'picker.cjs'
-VERSION = "0.4.4"
+VERSION = "0.5.0"
 TAG = '<script type="module" src="/assets/desktop-extra.js"></script>'
 
 
@@ -41,7 +41,7 @@ def patch(webview):
             node.check_returncode()
             compatible = True
     for file in ASSETS.iterdir():
-        if file.name.startswith(('desktop-extra.', 'extra-')) and file.suffix in ('.js', '.css', '.svg'):
+        if file.name.startswith(('desktop-extra.', 'extra-')) and file.suffix in ('.js', '.css', '.svg', '.webp'):
             if (assets / file.name).exists():
                 raise ValueError('layout')
             shutil.copyfile(file, assets / file.name)

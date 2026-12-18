@@ -48,8 +48,10 @@ function startExtras() {
       <div class="extra-settings">
         <div class="extra-preview">
           <div class="extra-art" aria-hidden="true"></div>
+          <button data-expand hidden aria-expanded="false">Expand</button>
           <strong></strong><button data-motion aria-label="Play or pause animation"></button>
         </div>
+        <div data-world-status role="status" hidden><span></span> <button data-retry>Retry</button></div>
         <div class="extra-choice"><span></span><button data-save></button></div>
         <label>Rendering <select name="profile">
           <option value="quality">Quality</option><option value="balanced">Balanced</option>
@@ -88,6 +90,7 @@ function startExtras() {
           <input type="search" placeholder="Find a theme" aria-label="Find a theme">
           <select aria-label="Collection">
             <option value="">All themes</option><option value="saved">★ Favourites</option>
+            <option value="world">3D environments</option>
             <option value="motion">Animated</option><option value="original">Originals</option>
             <option value="scene">Scenes</option><option value="linux">Linux</option>
             <option value="classic">Classic</option><option value="gaming">Gaming</option>
@@ -106,13 +109,28 @@ function startExtras() {
   const colour = find('[type=color]')
   const ranges = panel.querySelectorAll('[type=range]')
   const play = find('[data-motion]')
-  const status = find('[role=status]')
+  const status = find('footer [role=status]')
   const metrics = find('#extra-metrics')
   const diagnostics = find('[data-diagnostics]')
+  const expand = find('[data-expand]')
+  function fullPreview(enabled) {
+    panel.classList.toggle('extra-wide', enabled)
+    expand.setAttribute('aria-expanded', enabled)
+    expand.textContent = enabled ? 'Back to gallery' : 'Expand'
+    if (panel.open) expand.focus({ preventScroll: true })
+  }
+  expand.onclick = () => fullPreview(!panel.classList.contains('extra-wide'))
+  panel.addEventListener('keydown', event => {
+    if (event.key !== 'Escape' || !panel.classList.contains('extra-wide')) return
+    event.preventDefault()
+    event.stopPropagation()
+    fullPreview(false)
+  })
   function measure(enabled) {
     metrics.hidden = !enabled
     diagnostics.setAttribute('aria-expanded', enabled)
     diagnostics.textContent = enabled ? 'Show themes' : 'Diagnostics'
+    expand.hidden = enabled || themes[prefs.background || prefs.scene].category !== 'world'
     refresh()
     if (panel.open && enabled) metrics.scrollIntoView({ block: 'nearest' })
   }
@@ -180,10 +198,12 @@ function startExtras() {
       sample.className = 'extra-sample'
       const [accent, base, ink, muted] = theme[mode()]
       const art = theme[colourMode + 'Art']
-      if (art) {
+      if (theme.category === 'world' || art) {
+        button.toggleAttribute('data-3d-card',theme.category === 'world')
         const image = document.createElement('img')
         image.alt = ''
-        image.dataset.src = '/assets/extra-still-' + art + '.svg'
+        image.dataset.src = theme.category === 'world' ? '/assets/extra-thumb-' + id + '.webp' :
+          '/assets/extra-still-' + art + '.svg'
         thumbnails.observe(image)
         sample.append(image)
       } else if (theme.category === 'original' && animated(id)) {
@@ -245,7 +265,9 @@ function startExtras() {
     const [accent, base, ink, muted] = theme[mode()]
     const off = prefs.scene === 'off'
     const moving = animated(prefs.background || prefs.scene)
+    const world = themes[prefs.background || prefs.scene].category === 'world'
     stage.hidden = !moving || prefs.strength === 0
+    stage.toggleAttribute('data-3d', world)
     root.toggleAttribute('data-extra-theme', !stage.hidden)
     root.toggleAttribute('data-extra-palette', theme.category !== 'original')
     for (const [name, value] of Object.entries({
@@ -258,21 +280,22 @@ function startExtras() {
     profile.value = prefs.profile
     pacing.value = prefs.pacing
     renderer.value = prefs.renderer
-    renderer.parentElement.hidden = prefs.profile !== 'quality' || !moving ||
-      themes[prefs.background || prefs.scene].category !== 'original'
-    pacing.parentElement.hidden = prefs.profile !== 'quality' || !moving ||
-      themes[prefs.background || prefs.scene].category !== 'original'
+    const original = moving && themes[prefs.background || prefs.scene].category === 'original'
+    renderer.parentElement.hidden = world ? prefs.profile === 'static' : prefs.profile !== 'quality' || !original
+    pacing.parentElement.hidden = prefs.profile !== 'quality' || (!original && (!world || prefs.renderer === 'canvas'))
+    expand.hidden = !world || !metrics.hidden
     if (selected !== prefs.scene) {
       cards.get(selected)?.setAttribute('aria-pressed', false)
       cards.get(prefs.scene)?.setAttribute('aria-pressed', true)
       selected = prefs.scene
     }
-    find('strong').textContent = theme.name
-    find('.extra-choice span').textContent = theme.category === 'original' ? 'Desktop Extra' : 'Claude Desktop Extra'
+    find('strong').textContent = world ? themes[prefs.background || prefs.scene].name : theme.name
+    find('.extra-choice span').textContent = theme.category === 'world' ? '3D environment' :
+      theme.category === 'original' ? 'Desktop Extra' : 'Claude Desktop Extra'
     find('.extra-preview').classList.toggle('is-static', !moving)
     save.textContent = favourites.has(prefs.scene) ? '★ Saved' : '☆ Save'
     save.setAttribute('aria-pressed', favourites.has(prefs.scene))
-    play.hidden = !moving || reduced.matches || prefs.profile === 'static'
+    play.hidden = !moving || reduced.matches || prefs.profile === 'static' || (world && prefs.renderer === 'canvas')
     play.textContent = prefs.motion ? 'Ⅱ  Pause' : '▷  Play'
     for (const range of ranges) {
       range.disabled = off || (!moving && range.name !== 'blur') || (range.name === 'speed' && play.hidden)
@@ -300,7 +323,7 @@ function startExtras() {
     if (panel.open) { clearGallery(); browse() }
     apply(false)
   }).observe(root, { attributes: true, attributeFilter: ['data-theme'] })
-  panel.onclose = () => { clearGallery(); measure(false) }
+  panel.onclose = () => { fullPreview(false); clearGallery(); measure(false) }
   for (const button of panel.querySelectorAll('[data-close]')) button.onclick = () => panel.close()
   panel.querySelector('[data-reset]').onclick = () => { prefs = { ...defaults }; apply() }
   play.onclick = () => { prefs.motion = !prefs.motion; apply() }

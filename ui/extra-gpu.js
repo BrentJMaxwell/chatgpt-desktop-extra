@@ -1,7 +1,7 @@
 // A context belongs to one visible surface. Release it even on a link or setup failure.
 export function context(canvas, fallback, initialise, depth = false) {
   const gl = canvas.getContext('webgl2', {
-    alpha:false, antialias:false, depth, stencil:false, failIfMajorPerformanceCaveat:true
+    alpha:false, antialias:depth, depth, stencil:false, failIfMajorPerformanceCaveat:true
   })
   if (!gl) throw Error('WebGL2 unavailable')
   let render
