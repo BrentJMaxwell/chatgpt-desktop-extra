@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.3.0 · 18 December 2026
+
+- Detect the model menu by structure across variable renames and badge changes.
+- Keep themes available when the menu changes and offer recovery actions in a desktop dialog.
+- Verify detached package signatures when OpenAI omits the signature from the signed index.
+
 ## 0.2.1 · 17 December 2026
 
 - Require the tested OpenAI desktop series to avoid installing the unrelated package with the same name.

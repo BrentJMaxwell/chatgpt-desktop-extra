@@ -39,7 +39,7 @@ The checksums can detect a damaged download. These community builds are unsigned
 
 ### Build from source
 
-Install `base-devel` and `git` if needed. The recipe also requires Python, `asar`, `coreutils` and `libnotify`.
+Install `base-devel` and `git` if needed. The recipe also requires Python, `asar`, `coreutils`, `python-pyqt6`, `nodejs` and `acorn`.
 
 Review the [package recipe](PKGBUILD) and [launcher](extra.py), then build as your normal user.
 
@@ -91,9 +91,12 @@ To check the newest signed upstream build before installing it, see [compatibili
 
 ### Troubleshooting
 
-- **Model menu changed** — a desktop update may have changed the integration points. Use standard ChatGPT and [report the versions](https://build.maxwell.cloud/brent/chatgpt-desktop-extra/issues). Preparation was checked with `chatgpt-bin 26.1212.42035-1`.
+- **The model menu has changed** — select **Continue with themes** to use the native menu. Extra keeps your saved favourites. Update Extra to restore search, filters and stars.
+- **Unfamiliar layout** — use standard ChatGPT and check for an Extra update. Choose **Copy details** to [report the versions and error category](https://build.maxwell.cloud/brent/chatgpt-desktop-extra/issues). This copies no paths, chat content or logs.
 - **Profile already open** — fully quit the other app or choose Sandbox.
 - **Running low on space** — quit both Extra profiles before removing old `build-*` directories under `~/.cache/chatgpt-desktop-extra/`.
+
+For a terminal check, `chatgpt-desktop-extra --prepare` returns 0 for full support, 2 for themes only and 1 for a preparation failure. It opens no windows.
 
 To uninstall, run `sudo pacman -R chatgpt-desktop-extra`. The package leaves user data in place, including the separate profile under `~/.config/chatgpt-desktop-extra/sandbox/` by default.
 
