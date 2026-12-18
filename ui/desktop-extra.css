@@ -160,6 +160,25 @@
 #extra-panel .extra-choice, #extra-panel .extra-search { display: flex; gap: 8px; align-items: center; justify-content: space-between }
 #extra-panel .extra-choice { margin: 8px 0; font-size: 12px; color: #b4bbcf }
 #extra-panel [data-save] { padding: 5px 9px; font-size: 12px }
+#extra-panel .extra-choice [aria-controls] { padding: 5px 9px; font-size: 12px; margin-left: auto }
+#extra-panel .extra-choice [aria-expanded=true] { color: var(--extra-accent); border-color: currentColor }
+#extra-panel #extra-environment:not([hidden]) ~ * { display: none }
+#extra-environment { overflow: auto; padding: 5px 10px }
+#extra-panel #extra-environment header { margin-bottom: 8px }
+#extra-panel #extra-environment h3 { font-size: 16px; margin: 0 }
+#extra-panel #extra-environment label { min-height: 45px; border-bottom: 1px solid #ffffff12 }
+#extra-environment [type=time] {
+  margin: 0 0 0 auto; padding: 4px 8px; font-size: 13px; background: #202535;
+  color: #f2f4fa; border-radius: 8px; border: 1px solid #ffffff1a;
+}
+#extra-environment [type=checkbox] { appearance: auto; width: 17px; height: 17px }
+#extra-environment p { font-size: 13px; line-height: 1.45; margin: 12px 0; color: #b4bbcf }
+@media (max-width: 760px) {
+  #extra-panel .extra-library:has(#extra-environment:not([hidden])) { height: auto; contain: none }
+  #extra-panel .extra-layout:has(#extra-environment:not([hidden])) .extra-settings > label { display: none }
+  #extra-panel .extra-choice:has([aria-controls]:not([hidden])) span { display: none }
+  #extra-panel .extra-choice [aria-controls] { margin-left: 0 }
+}
 #extra-panel [data-save][aria-pressed=true] { color: #ffd984 }
 #extra-panel select, #extra-panel input[type=search] {
   height: 32px; padding: 0 8px; border-radius: 9px; background: #202535;

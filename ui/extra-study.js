@@ -148,6 +148,7 @@ export function study(w){
   b.box('#8e5136',-3.16,1.02,-3.44,4.65,.12,.81)
   const glass=mesh(w,new T.PlaneGeometry(4.53,3.64),panes,{transparent:true,depthWrite:false})
   glass.position.set(-3.14,2.81,-3.68)
+  w.rain=[glass]
   for(let i=0;i<21;i++)b.box('#723829',-7.7+i*.776,-.061,.42,.77,.12,10.)
   b.box('#281d24',0,-.15,.52,16,.14,11.)
   b.box('#412530',0,5.64,.36,16,.19,11.)
