@@ -169,8 +169,81 @@ async function checkPacing(browser) {
   console.log('PASS pacing, screen changes, speed and pause at 50/60/90/120/144 Hz, visibility and focus')
 }
 
+async function checkRenderer(browser) {
+  const {page,errors}=await fixture(browser,dir,{scene:'aurora',motion:false})
+  const surface=()=>page.evaluate(()=>stage.querySelector('canvas')?.dataset.renderer)
+  const accelerated=await surface()==='gpu'
+  if(process.env.EXTRA_GPU) assert(accelerated,'Northern Lights did not use WebGL2')
+  if(accelerated){
+    // Compare the unmasked art, so muted or missing layers cannot hide behind the UI.
+    await page.addStyleTag({content:'#extra-stage{opacity:1!important;mask-image:none!important;mix-blend-mode:normal!important}#extra-toggle{visibility:hidden}'})
+    const shader=await page.screenshot()
+    await page.evaluate(()=>document.querySelector('#extra-toggle').click())
+    await page.selectOption('[name=renderer]','canvas')
+    await page.keyboard.press('Escape')
+    await page.waitForFunction(()=>stage.firstElementChild.dataset.renderer==='canvas')
+    const canvas=await page.screenshot()
+    const accuracy=await page.evaluate(async images=>{
+      const arrays=[]
+      for(const src of images){
+        const bmp=await createImageBitmap(await (await fetch('data:image/png;base64,'+src)).blob())
+        const ctx=new OffscreenCanvas(bmp.width,bmp.height).getContext('2d')
+        ctx.drawImage(bmp,0,0)
+        arrays.push(ctx.getImageData(0,0,bmp.width,bmp.height).data)
+      }
+      let absolute=0,large=0
+      for(let i=0;i<arrays[0].length;i++){
+        const delta=Math.abs(arrays[0][i]-arrays[1][i])
+        absolute+=delta
+        if(delta>12) large++
+      }
+      return {mean:absolute/arrays[0].length,large:large/arrays[0].length}
+    },[shader.toString('base64'),canvas.toString('base64')])
+    assert(accuracy.mean<1 && accuracy.large<.001,JSON.stringify(accuracy))
+    await page.evaluate(()=>document.querySelector('#extra-toggle').click())
+    await page.selectOption('[name=renderer]','gpu')
+    await page.click('[data-motion]')
+    await page.keyboard.press('Escape')
+    await page.waitForFunction(()=>stage.firstElementChild.dataset.renderer==='gpu')
+    const client=await page.context().newCDPSession(page)
+    for(const [width,height,deviceScaleFactor] of [[2194,1234,1.75],[1800,1125,1.6],[1200,800,1]]){
+      await client.send('Emulation.setDeviceMetricsOverride',{width,height,deviceScaleFactor,mobile:false})
+      await page.waitForFunction(([w,h])=>{
+        const gl=stage.firstElementChild.getContext('webgl2')
+        return gl?.drawingBufferWidth===w && gl.drawingBufferHeight===h
+      },[Math.round(width*deviceScaleFactor),Math.round(height*deviceScaleFactor)])
+    }
+    await page.evaluate(()=>{
+      window.framesPainted=0
+      const gl=stage.querySelector('canvas').getContext('webgl2')
+      gl.getExtension('WEBGL_lose_context').loseContext()
+    })
+    await page.waitForFunction(()=>stage.querySelector('canvas')?.dataset.renderer==='canvas')
+    await page.waitForFunction(()=>window.framesPainted>2)
+  }
+  await page.evaluate(()=>document.querySelector('#extra-toggle').click())
+  assert.equal(await page.inputValue('[name=renderer]'),'gpu')
+  assert.match(await page.textContent('#extra-panel [role=status]'),/Using Canvas/)
+  await page.selectOption('[name=renderer]','canvas')
+  await page.keyboard.press('Escape')
+  assert.equal(await surface(),'canvas')
+  await page.addInitScript(()=>{
+    const get=HTMLCanvasElement.prototype.getContext
+    HTMLCanvasElement.prototype.getContext=function(type,...args){
+      return type==='webgl2' ? null : get.call(this,type,...args)
+    }
+    localStorage.setItem('desktop-extra.appearance.v1',JSON.stringify({scene:'aurora',renderer:'gpu',motion:true}))
+  })
+  await page.reload()
+  await page.waitForFunction(()=>window.framesPainted>2)
+  assert.equal(await surface(),'canvas')
+  assert.deepEqual(errors,[])
+  await page.close()
+  console.log('PASS renderer selection, WebGL2 unavailable'+(accelerated?', GPU drawing and context loss':''))
+}
+
 async function checkAurora(browser) {
-  const {page,errors} = await fixture(browser,dir,{scene:'aurora',motion:false},false,1.5)
+  const {page,errors} = await fixture(browser,dir,{scene:'aurora',motion:false,renderer:'canvas'},false,1.5)
   for (const width of [1198,1200]) {
     await page.setViewportSize({width,height:731})
     await page.waitForFunction(w=>stage.querySelector('canvas').width===w,width*1.5)
@@ -269,6 +342,7 @@ async function compare(browser){
   try{
     await checkPacing(browser)
     await test(browser)
+    await checkRenderer(browser)
     await checkAurora(browser)
     await checkSnow(browser)
     console.log('PASS fractional Aurora joins and 4K Snow Pines scenery, detail and motion')

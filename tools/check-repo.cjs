@@ -79,8 +79,7 @@ function check(files) {
     if (markdown) checkDocument(files,name,text,errors)
     if (!markdown && !/\.(?:[cm]?js|py|css)$/.test(name)) continue
     const lines = text.replace(/\n$/, '').split('\n').length
-    // The existing gallery is being split. Remove this ceiling with the extraction.
-    const limit = name==='ui/desktop-extra.js' ? 406 : name==='AGENTS.md' ? 40 : markdown ? 200 : 400
+    const limit = name==='AGENTS.md' ? 40 : markdown ? 200 : 400
     if (lines > limit) errors.push(name + ': limit ' + limit + ' lines, found ' + lines)
   }
   checkModules(files,errors)

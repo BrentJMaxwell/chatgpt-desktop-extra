@@ -10,10 +10,36 @@ const sizes = { laptop: [1800,1125,1.6], external: [2194,1234,1.75], other: [225
 const num = x => +x.toFixed(2)
 const sleep = ms => new Promise(r => setTimeout(r, ms))
 
+// Per-client Linux DRM counters. Omit unsupported readings rather than reporting zeros.
+function gpuStats(pid) {
+  const dir='/proc/'+pid+'/fdinfo/'
+  const clients=new Map()
+  if (!fs.existsSync(dir)) return clients
+  for (const name of fs.readdirSync(dir)) {
+    try {
+      const text=fs.readFileSync(dir+name,'utf8')
+      const values=Object.fromEntries([...text.matchAll(/^(drm-[a-z0-9-]+):\s+(\d+)/gm)].map(m=>[m[1],Number(m[2])]))
+      if (values['drm-client-id']!=null) clients.set(values['drm-client-id'],values)
+    } catch { /* File descriptors can close during a sample. */ }
+  }
+  return clients
+}
+
+function outputStats(times) {
+  times.sort((a,b)=>a-b)
+  const gaps=times.slice(1).map((t,i)=>t-times[i]).sort((a,b)=>a-b)
+  if (!gaps.length) return {frames:times.length}
+  const period=1000/Number(process.env.REFRESH_HZ || 60)
+  return {frames:times.length, fps:num(1000*gaps.length/(times.at(-1)-times[0])),
+    p95Ms:num(gaps[Math.ceil(gaps.length*.95)-1]),maxMs:num(gaps.at(-1)),
+    longGaps:gaps.filter(g=>g>period*1.5).length}
+}
+
 async function run(browser, system, size, name, variant) {
   const [width,height,deviceScaleFactor] = sizes[size]
   const dir = variant === 'baseline' ? baseline : candidate
   const pacing = ['sync','smooth','original'].includes(variant) ? variant : undefined
+  const renderer = ['gpu','canvas'].includes(variant) ? variant : undefined
   const scene = ['paused','gallery'].includes(name) ? 'aurora' : name
   const page = await browser.newPage({viewport:{width,height},deviceScaleFactor,colorScheme:'dark'})
   const errors = []
@@ -26,7 +52,7 @@ async function run(browser, system, size, name, variant) {
     const f = path.basename(route.request().url())
     if (f === 'test.local') return route.fulfill({contentType:'text/html',body:
       '<html data-theme="dark"><body style="background:#19191b;color:#ddd"><div id="root" style="font:16px system-ui;width:65%;margin:auto">'+
-      '<p>Sample text for a local desktop performance measurement. No network requests.</p>'.repeat(17)+
+      '<p>Sample text for a local desktop performance measurement. No network requests.</p>'.repeat(process.env.LONG_CHAT ? 600 : 17)+
       '<div data-composer-surface style="height:125px;position:fixed;bottom:32px;width:60%;background:#262626ad;border-radius:20px;">Composer</div></div>'+
       '<script type="module" src="/assets/desktop-extra.js"></script></body></html>'})
     if (!/^(desktop-extra|extra-[a-z0-9-]+)\.(js|css|svg)$/.test(f)) return route.abort()
@@ -42,14 +68,25 @@ async function run(browser, system, size, name, variant) {
     }
     const fill=CanvasRenderingContext2D.prototype.fillRect
     window.draws=0
+    const raf=window.requestAnimationFrame.bind(window)
+    window.ticks=0
+    window.requestAnimationFrame=callback=>raf(t=>{
+      if (callback.name==='tick') window.ticks++
+      callback(t)
+    })
+    const issue=WebGL2RenderingContext.prototype.drawArrays
+    WebGL2RenderingContext.prototype.drawArrays=function(mode,...args){
+      if (mode===this.TRIANGLES && this.canvas.getRootNode()===window.stage) window.draws++
+      return issue.call(this,mode,...args)
+    }
     CanvasRenderingContext2D.prototype.fillRect=function(...args) {
       if (this.canvas.getRootNode()===window.stage) window.draws++
       return fill.apply(this,args)
     }
-  }, {scene,profile:pacing || variant === 'baseline' ? 'quality' : variant,pacing,motion:scene===name})
+  }, {scene,renderer,profile:renderer || pacing || variant === 'baseline' ? 'quality' : variant,pacing,motion:scene===name})
   await page.goto('http://test.local/')
   await page.waitForFunction(()=>window.stage?.firstElementChild, null,{timeout:5000})
-  await sleep(650)
+  await sleep(Number(process.env.WARMUP || 1500))
   const data = {size,name,variant}
   if (name==='gallery') {
     Object.assign(data,await page.evaluate(async()=>{
@@ -75,15 +112,58 @@ async function run(browser, system, size, name, variant) {
     const state = () => page.evaluate(()=>{
       const canvas=stage.querySelector('canvas')
       const a=stage.getAnimations()[0]
-      return {width:canvas?.width,height:canvas?.height,draws,at:a?.currentTime,focus:document.hasFocus()}
+      return {ticks,renderer:canvas?.dataset.renderer,width:canvas?.width,height:canvas?.height,draws,at:a?.currentTime,focus:document.hasFocus()}
     })
+    const tracing=process.env.TRACE!=='0'
+    const times=[]
+    let paints=0
+    if (tracing) {
+      client.on('Tracing.dataCollected',({value})=>{
+        for(const event of value) {
+          if(event.name==='Display::DrawAndSwap') times.push(event.ts/1000)
+          if(event.name==='Paint') paints++
+        }
+      })
+      await client.send('Tracing.start',{categories:'-*,viz,devtools.timeline',transferMode:'ReportEvents'})
+    }
+    const gpu=(await system.send('SystemInfo.getProcessInfo')).processInfo.find(p=>p.type==='GPU')?.id
+    const before=gpuStats(gpu)
     const first = await state(), start = await cpu(), t = await metrics()
     await sleep(Number(process.env.SAMPLE_MS || 2400))
     const last = await metrics(), end = await cpu(), second = await state()
     const dt = last.Timestamp - t.Timestamp
+    const after=gpuStats(gpu)
+    if (tracing) {
+      const done=new Promise(resolve=>client.once('Tracing.tracingComplete',resolve))
+      await client.send('Tracing.end')
+      await done
+      data.output=outputStats(times)
+      data.paints=paints
+      if (scene==='aurora' && name!=='paused' && variant!=='static') {
+        assert(data.output.fps,'Missing compositor events')
+        if (process.env.MIN_FPS) assert(data.output.fps>=Number(process.env.MIN_FPS),JSON.stringify(data))
+        if (process.env.MAX_LONG_GAPS) assert(data.output.longGaps<=Number(process.env.MAX_LONG_GAPS),JSON.stringify(data))
+      }
+    }
+    let busy=0, resident=0, measured=false
+    for(const [id,b] of after) {
+      const a=before.get(id)
+      const total=b['drm-total-cycles-rcs']-a?.['drm-total-cycles-rcs']
+      if(total>0) {
+        busy+=(b['drm-cycles-rcs']-a['drm-cycles-rcs'])/total/(b['drm-engine-capacity-rcs']||1)
+        measured=true
+      }
+      for(const [k,v] of Object.entries(b)) if(k.startsWith('drm-resident-')) resident+=v
+    }
+    if(measured) data.renderEnginePct=num(100*busy)
+    if(resident) data.residentMiB=num(resident/1024)
+    if(gpu && end[gpu]!=null) data.gpuProcessCPU=num(100*(end[gpu]-start[gpu])/dt)
+    data.renderer=second.renderer
+    data.callbacksPerSec=num((second.ticks-first.ticks)/dt)
+    if(renderer && scene==='aurora') assert.equal(second.renderer,renderer)
     assert(first.focus && second.focus)
     const changed = first.draws !== second.draws || first.at !== second.at
-    assert.equal(changed,name!=='paused',JSON.stringify({first,second,data}))
+    assert.equal(changed,name!=='paused' && variant!=='static',JSON.stringify({first,second,data}))
     Object.assign(data,{cpu:num(100*Object.keys(start).reduce((n,k)=>n+((end[k]??start[k])-start[k]),0)/dt),
       scriptMsSec:num(1000*(last.ScriptDuration-t.ScriptDuration)/dt),
       width:second.width,height:second.height,canvasFps:second.width?num((second.draws-first.draws)/dt):undefined})
