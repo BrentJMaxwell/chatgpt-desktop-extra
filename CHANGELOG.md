@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.4.1 · 18 December 2026
+
+- Draw Northern Lights in two sections aligned to physical pixels. Keep the original curves, gradients and animation speed.
+- Move the five falling snow layers as groups. Split the settled snow into smaller regions so the 4K scene keeps its cabin and foreground.
+- Check fractional display scaling, the Northern Lights join and visible Snow Pines scenery at several points in the animation.
+
 ## 0.4.0 · 18 December 2026
 
 - Default to native window resolution in Quality. Add Balanced, Efficiency and Static modes.

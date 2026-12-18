@@ -20,13 +20,36 @@ for (const [key, svg] of Object.entries(artwork)) {
   if (!/^[a-z0-9-]+$/.test(key)) throw Error(key)
   // Keep every snow glyph and delay. Opacity can be composited independently
   // of the forest paths, unlike inherited fill-opacity on the whole subtree.
+  // Move each falling layer as a group so the compositor can reuse the snow glyphs.
   const full = key === 'snow-pines' ? svg.replace(/<style>[\s\S]*?<\/style>/, css =>
     css.replaceAll('fill-opacity:', 'opacity:')
       .replace('.settle{animation:settle 160s linear infinite}', '.settle>*{animation:settle 160s linear infinite;animation-delay:inherit}')
-  ) : svg
+  ).replace(/(<text class="[abc]"[^>]+) style="(animation:fall[abc] [^"]+)">(.*?<\/text>)/g,
+    '<g style="$2">$1>$3</g>'
+  ).replace(/<g class="settle"[^>]*>.*?<\/g>/g, splitSnow) : svg
   writeFileSync(join(dest, 'extra-art-' + key + '.js'), 'export default ' + JSON.stringify(full))
   const still = svg.replace('</svg>', '<style>*{animation-play-state:paused!important}</style></svg>')
   writeFileSync(join(dest, 'extra-still-' + key + '.svg'), still)
+}
+
+// A few marks at opposite edges otherwise allocate a screen-wide opacity
+// layer. Keep the original overlap, timing and coordinates in smaller layers.
+// This artwork uses a 1600-unit viewBox with some marks outside its edges.
+function splitSnow(group) {
+  const section = x => Math.floor(Math.max(0, Number(x)) / 800)
+  return group.replace(/<path d="([^"]+)"([^>]+)\/>/g, (_, d, attrs) => {
+    const cells = d.match(/M-?\d+ -?\d+h\d+v\d+h-\d+z/g)
+    if (cells?.join('') !== d) throw Error('Unexpected Snow Pines path')
+    const parts = Map.groupBy(cells, cell => section(cell.slice(1, cell.indexOf(' '))))
+    return Array.from(parts.values(), part => '<path d="' + part.join('') + '"' + attrs + '/>').join('')
+  }).replace(/<text x="([^"]+)" y="([^"]+)"([^>]*)>(.*?)<\/text>/g, (_, x, y, attrs, text) => {
+    const xs = x.split(' '), ys = y.split(' ')
+    if (xs.length !== text.length || ys.length !== text.length) throw Error('Unexpected Snow Pines glyphs')
+    const parts = Map.groupBy([...xs.keys()], i => section(xs[i]))
+    return Array.from(parts.values(), ids => '<text x="' + ids.map(i => xs[i]).join(' ') +
+      '" y="' + ids.map(i => ys[i]).join(' ') + '"' + attrs + '>' +
+      ids.map(i => text[i]).join('') + '</text>').join('')
+  })
 }
 
 // Original arcade motion studies. Colours follow the corresponding palette.

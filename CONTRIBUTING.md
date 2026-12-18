@@ -28,7 +28,9 @@ node test_themes.cjs
 node test_render.cjs
 ```
 
-To compare two builds, run `TRIALS=3 SAMPLE_MS=1750 node tools/benchmark.cjs /path/to/previous/ui dist`. Use the same Chromium executable, GPU and power settings for both. The fixture reports total Chromium CPU as a percentage of one core. Gallery times cover synchronous event handling. They exclude deferred image decoding and painting.
+For rendering changes, run `EXTRA_GPU=1 node test_render.cjs` on a Linux machine with working OpenGL. This requests hardware acceleration. Check the renderer name in the benchmark output. Test with the default graphics memory budget so missing 4K tiles remain visible.
+
+To compare two builds, run `TRIALS=4 SAMPLE_MS=2400 SCENES=aurora,cde-snow-pines VARIANTS=baseline,quality node tools/benchmark.cjs /path/to/previous/ui dist`. Use the same Chromium executable, GPU and power settings for both. The fixture reports total Chromium CPU as a percentage of one core. Gallery times cover synchronous event handling. They exclude deferred image decoding and painting.
 
 Set `CHROMIUM` to an absolute executable path if you have a compatible browser already installed. The test checks both colour modes, favourites, search, reduced motion, pause and resume, and a narrow window.
 

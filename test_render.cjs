@@ -5,8 +5,8 @@ const path = require('node:path')
 const dir = process.env.EXTRA_ASSETS || 'dist'
 const shots = process.env.EXTRA_SHOTS
 
-async function fixture(browser, root, prefs, light = false) {
-  const page = await browser.newPage({viewport:{width:1200,height:800}, colorScheme:light?'light':'dark'})
+async function fixture(browser, root, prefs, light = false, deviceScaleFactor = 1) {
+  const page = await browser.newPage({viewport:{width:1200,height:800}, deviceScaleFactor, colorScheme:light?'light':'dark'})
   const errors = []
   page.on('pageerror', error => errors.push(error.message))
   await page.route('**/*', route => {
@@ -100,6 +100,76 @@ async function test(browser) {
   console.log('PASS Quality default, pixel sizes, scale transitions, preview, static, profiles, persistence, reduced motion')
 }
 
+async function checkAurora(browser) {
+  const {page,errors} = await fixture(browser,dir,{scene:'aurora',motion:false},false,1.5)
+  for (const width of [1198,1200]) {
+    await page.setViewportSize({width,height:731})
+    await page.waitForFunction(w=>stage.querySelector('canvas').width===w,width*1.5)
+    // A fractional join leaves a continuous vertical line through the gradient.
+    // Allow short crossings of the band edges, mountains and stars.
+    const longest = await page.evaluate(()=>{
+      const c=stage.querySelector('canvas')
+      const data=c.getContext('2d').getImageData(Math.floor(c.width/2)-2,0,5,c.height).data
+      let max=0,run=0
+      for(let i=0;i<data.length;i+=20){
+        const jump=[4,8,12].some(x=>Math.abs(data[i+x+1]-data[i+1])>3)
+        run=jump?run+1:0
+        max=Math.max(max,run)
+      }
+      return max
+    })
+    assert(longest<40,'Aurora has a vertical seam at '+width)
+  }
+  assert.deepEqual(errors,[])
+  await page.close()
+}
+
+async function checkSnow(browser) {
+  const {page,errors}=await fixture(browser,dir,{scene:'cde-snow-pines',motion:false},false,1.75)
+  await page.setViewportSize({width:2194,height:1234})
+  await page.addStyleTag({content:'#extra-stage{opacity:1!important;mask-image:none!important;mix-blend-mode:normal!important}'})
+  const details=await page.evaluate(()=>{
+    const flakes=[...stage.querySelectorAll('text.a,text.b,text.c')]
+    const marks=[...stage.querySelectorAll('.settle>*')]
+    return {
+      falling:flakes.map(e=>e.textContent).join('').length,
+      settled:marks.map(e=>e.textContent).join('').length,
+      cells:marks.reduce((n,e)=>n+(e.getAttribute('d')?.match(/M/g)?.length||0),0),
+      maxWidth:Math.max(...marks.map(e=>e.getBBox().width)),
+      motion:stage.getAnimations().filter(a=>/^(fall.|sway)$/.test(a.animationName)).length
+    }
+  })
+  assert.equal(details.falling,512)
+  assert.equal(details.settled,206)
+  assert.equal(details.cells,206)
+  assert.equal(details.motion,10)
+  assert(details.maxWidth<1000,'Sparse snow spans the whole scene')
+  let firstY
+  for(const t of [0,1475,17000,38813]){
+    const y=await page.evaluate(async t=>{
+      for(const a of stage.getAnimations()) a.currentTime=t
+      await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)))
+      return stage.querySelector('text.a').getBoundingClientRect().y
+    },t)
+    if(t===0) firstY=y
+    else assert.notEqual(y,firstY)
+    // Read the composited image. Missing GPU tiles still have valid DOM bounds.
+    const png=await page.screenshot()
+    const colours=await page.evaluate(async bytes=>{
+      const image=await createImageBitmap(new Blob([Uint8Array.fromBase64(bytes)],{type:'image/png'}))
+      const c=new OffscreenCanvas(3840,2160).getContext('2d',{willReadFrequently:true})
+      c.drawImage(image,0,0)
+      image.close()
+      return [[1920,2120],[3300,1780],[320,1850],[3800,1990]].map(([x,y])=>[...c.getImageData(x,y,1,1).data])
+    },png.toString('base64'))
+    const [ground,roof,left,right]=colours
+    assert(ground[2]>95 && ground[1]>51 && roof[2]>125 && left[1]>50 && right[1]>50,
+      'Missing Snow Pines scenery at '+t+' ms '+JSON.stringify(colours))
+  }
+  assert.deepEqual(errors,[])
+  await page.close()
+}
+
 async function compare(browser){
   for(const [key,root] of [['baseline',process.env.EXTRA_BASE],['quality',dir]]) {
     for(const light of [false,true]){
@@ -125,9 +195,13 @@ async function compare(browser){
 }
 
 ;(async()=>{
-  const browser=await chromium.launch({executablePath:process.env.CHROMIUM})
+  const args=process.env.EXTRA_GPU ? ['--enable-gpu','--use-gl=angle','--use-angle=gl'] : []
+  const browser=await chromium.launch({executablePath:process.env.CHROMIUM,args})
   try{
     await test(browser)
+    await checkAurora(browser)
+    await checkSnow(browser)
+    console.log('PASS fractional Aurora joins and 4K Snow Pines scenery, detail and motion')
     if(shots&&process.env.EXTRA_BASE) await compare(browser)
   }finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1})
