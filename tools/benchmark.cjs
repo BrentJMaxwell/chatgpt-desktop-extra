@@ -13,6 +13,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms))
 async function run(browser, system, size, name, variant) {
   const [width,height,deviceScaleFactor] = sizes[size]
   const dir = variant === 'baseline' ? baseline : candidate
+  const pacing = ['sync','smooth','original'].includes(variant) ? variant : undefined
   const scene = ['paused','gallery'].includes(name) ? 'aurora' : name
   const page = await browser.newPage({viewport:{width,height},deviceScaleFactor,colorScheme:'dark'})
   const errors = []
@@ -45,7 +46,7 @@ async function run(browser, system, size, name, variant) {
       if (this.canvas.getRootNode()===window.stage) window.draws++
       return fill.apply(this,args)
     }
-  }, {scene,profile:variant,motion:scene===name})
+  }, {scene,profile:pacing || variant === 'baseline' ? 'quality' : variant,pacing,motion:scene===name})
   await page.goto('http://test.local/')
   await page.waitForFunction(()=>window.stage?.firstElementChild, null,{timeout:5000})
   await sleep(650)

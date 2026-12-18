@@ -158,6 +158,7 @@
 }
 #extra-panel [aria-pressed=true] { border-color: var(--extra-accent); background: #ffffff12 }
 #extra-panel label { min-height: 38px; font-size: 13px; color: #dae1ef }
+#extra-panel label[hidden] { display: none }
 #extra-panel input { margin-left: auto; cursor: pointer; accent-color: var(--extra-accent) }
 #extra-panel input[type=range] { width: 44%; min-width: 60px; appearance: auto }
 #extra-panel input[type=color] { width: 44px; height: 26px; background: transparent; border: 0 }
