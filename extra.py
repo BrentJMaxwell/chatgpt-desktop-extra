@@ -16,7 +16,7 @@ from recovery import HELP, classify
 SOURCE = Path("/usr/lib/chatgpt")
 ASSETS = Path(__file__).resolve().parent / "ui"
 PICKER = ASSETS.parent / "picker.cjs"
-VERSION = "0.3.0"
+VERSION = "0.3.1"
 TAG = '<script type="module" src="/assets/desktop-extra.js"></script>'
 
 

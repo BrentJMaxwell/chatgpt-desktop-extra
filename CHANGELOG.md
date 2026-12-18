@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.3.1 · 18 December 2026
+
+- Fix a crash when opening the model picker in compressed desktop builds.
+- Verify that the patched function returns the model row before publishing the prepared copy.
+
 ## 0.3.0 · 18 December 2026
 
 - Detect the model menu by structure across variable renames and badge changes.

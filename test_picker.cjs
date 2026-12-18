@@ -19,7 +19,9 @@ const fixture = `function Menu(view, models, search, query) {
 
 test('renamed symbols, badges, native filters and disabled rows survive adaptation', () => {
   const extension = readFileSync('./ui/models.js', 'utf8')
-  for (const src of [fixture, fixture.replaceAll('React', 'r9').replaceAll('list', 'xY')
+  // The desktop emits return(0,l.jsx)(...) without a space after return.
+  const minified = fixture.replace('return jsx(', 'return(0,jsx)(')
+  for (const src of [fixture, minified, fixture.replaceAll('React', 'r9').replaceAll('list', 'xY')
     .replace('data-model-picker-xY', 'data-model-picker-list').replaceAll('row', 'f$')
     .replace('flag = true, ', '')]) {
     const react = {
