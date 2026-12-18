@@ -13,7 +13,7 @@ jobs:
     steps:
       - name: Install Arch build and browser dependencies
         run: |
-          pacman -Syu --needed --noconfirm git python desktop-file-utils gitleaks npm acorn asar chromium ttf-dejavu
+          pacman -Syu --needed --noconfirm git python python-yaml desktop-file-utils gitleaks npm acorn asar chromium ttf-dejavu
           npm install -g --ignore-scripts playwright@1.66.0
           useradd --create-home builder
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683

@@ -9,7 +9,7 @@ Run `./tools/verify` before each commit. It also checks the release version, pro
 
 Start a short-lived branch from `development` and send your pull request back there. The public `main` branch is for stable snapshots. Keep each pull request focused on one problem and include a before and after screenshot for a visual change. Use a disposable profile and check every image for private information.
 
-Run these checks from the repository root with Python 3, Node.js and the Arch `asar` and `acorn` packages.
+Run these checks from the repository root with Python 3, Node.js and the Arch `asar`, `acorn` and `python-yaml` packages. Only the workflow test needs `python-yaml`.
 
 ```sh
 node tools/assets.mjs dist
@@ -74,7 +74,11 @@ Run `./tools/check-upstream` on x86-64 Arch with Bash, Python, Node.js, asar, cu
 
 The check prepares an isolated desktop, unpacks the result and verifies both the gallery entry point and model menu JavaScript. It never launches the app, installs an update or signs in. Still check the real UI before releasing. If the key changes, verify the new key independently before changing the pin.
 
-Gitea schedules this check daily at 19:17 UTC (06:17 AEDT or 05:17 AEST the next day) and on pushes to `main`. Pull requests and pushes to `development` and `main` run `./tools/verify` with Gitleaks, the tests above and a package build. Use an isolated, disposable Docker runner labelled `ubuntu-latest` with no host mounts, Docker socket or private credentials in jobs. Queued jobs have not run.
+Gitea runs the signed check on pull requests into `main`, on pushes to `main` and daily at 19:17 UTC (06:17 AEDT or 05:17 AEST the next day).
+Pull requests into `main` must pass both the signed check and the Arch build on the current revision. Pull requests into `development` require only the Arch build.
+See [required checks](docs/TESTING.md#required-checks) if a check is missing or fails.
+
+The Arch job runs `./tools/verify` on pull requests and pushes to `development` and `main`. Use an isolated, disposable Docker runner labelled `ubuntu-latest` with no host mounts, Docker socket or private credentials in jobs. Queued jobs have not run.
 
 ### Run a daily check locally
 
