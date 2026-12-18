@@ -23,6 +23,7 @@ async function fixture(browser, root, prefs, light = false, deviceScaleFactor = 
     Element.prototype.attachShadow=function(options){
       const result=orig.call(this,options)
       if (this.id==='extra-stage') window.stage=result
+      if (this.classList.contains('extra-art')) window.preview=result
       return result
     }
     const origFill=CanvasRenderingContext2D.prototype.fillRect
@@ -241,7 +242,7 @@ async function checkRenderer(browser) {
   }
   await page.evaluate(()=>document.querySelector('#extra-toggle').click())
   assert.equal(await page.inputValue('[name=renderer]'),accelerated?'gpu':'auto')
-  assert.match(await page.textContent('#extra-panel [role=status]'),/Using Canvas/)
+  assert.match(await page.textContent('#extra-panel footer [role=status]'),/Using Canvas/)
   await page.selectOption('[name=renderer]','canvas')
   await page.keyboard.press('Escape')
   assert.equal(await surface(),'canvas')
@@ -367,7 +368,8 @@ async function compare(browser){
   }
 }
 
-;(async()=>{
+module.exports={fixture}
+if(require.main===module) (async()=>{
   const args=process.env.EXTRA_GPU ? ['--enable-gpu','--use-gl=angle','--use-angle=gl'] : []
   const browser=await chromium.launch({executablePath:process.env.CHROMIUM,args})
   try{

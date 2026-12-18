@@ -2,3 +2,6 @@
 *.png binary
 *.webp binary
 *.gif binary
+
+# Preserve embedded GLSL whitespace from the pinned Three.js build.
+ui/extra-three.js whitespace=-trailing-space,-space-before-tab

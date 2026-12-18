@@ -20,5 +20,6 @@ safe to share. Test the on-screen recovery path in a temporary profile.
 
 - Keep the Canvas option and automatic fallback available when WebGL2 fails.
 - Show the current renderer and fallback reason in diagnostics. Keep measurements local.
+- Share one active 3D surface with the preview. Offer a still and a way to retry after context loss.
 
 See the [security guide](../SECURITY.md) before sharing diagnostics.

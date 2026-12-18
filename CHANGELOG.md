@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.5.0 · 18 December 2026
+
+- Choose from eight 3D environments. Explore Northern Lights 3D, Snow Pines 3D, Orbital Sunrise, Ocean at Dusk, Rainy Cyberpunk City, Tropical Lagoon, Cosy Study and Black Hole.
+- Expand the live preview. Keep one active 3D surface when switching between the preview, conversation and diagnostics.
+- Load the engine from local files on demand. Switch to a still with recovery guidance if WebGL2 cannot start or the graphics context is lost.
+
 ## 0.4.4 · 18 December 2026
 
 - Add WebGL2 for First snow, Afterglow and Deep orbit. Keep the original Canvas artwork as a fallback and a user choice.

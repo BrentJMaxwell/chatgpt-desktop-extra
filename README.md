@@ -15,7 +15,7 @@
 
 [Still gallery preview](docs/gallery.png) · [Releases](https://build.maxwell.cloud/brent/chatgpt-desktop-extra/releases) · [Test runs](https://build.maxwell.cloud/brent/chatgpt-desktop-extra/actions)
 
-**146 appearances · 60 animated choices · x86-64 · [MIT](LICENSE)**
+**154 appearances · 68 animated choices · 8 3D environments · x86-64 · [MIT](LICENSE)**
 
 Pick a palette, put falling snow behind it and pin the models you use every day. Extra prepares a local copy of the desktop you already have. Your standard ChatGPT launcher stays available.
 
@@ -64,16 +64,31 @@ Already have the dependencies? Run `./extra.py --sandbox` directly from the chec
 
 **Themes.** Press <kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>,</kbd> or click **✦**. Choose a thumbnail for a live preview. Try **Nord** with **Snow Pines**, then change **Background** to **None** to keep only the colours. Click **☆ Save** to find it under **Favourites**. Changes apply immediately. Select **System** to return to the desktop appearance.
 
+**3D environments.** Select **3D environments** in the collection list or pair a palette with a 3D scene under **Background**. Choose **Expand** to see the scene across the window. Press Escape to return to the gallery. Press it again to close the gallery.
+
+| Scene | Details to look for |
+| --- | --- |
+| Northern Lights 3D | Curtains of light over a mountain lake, swaying pines and a passing meteor |
+| Snow Pines 3D | A glowing cabin, smoke and snow drifting through the forest |
+| Orbital Sunrise | A rotating planet with city lights, clouds and a satellite |
+| Ocean at Dusk | Moving waves, reflected sunlight, sailboats and gulls |
+| Rainy Cyberpunk City | Neon signs, moving cars, wet streets, steam and rain on glass |
+| Tropical Lagoon | Three schools of fish, coral, a turtle and shifting patterns of light |
+| Cosy Study | A fire, bookshelves, window rain and steam from a mug |
+| Black Hole | A rotating disk, glowing arcs and distorted starlight |
+
+These are stylised scenes. All drawing runs locally. Browsing thumbnails does not load the 3D engine. The live preview and the conversation share one 3D renderer. Animated 3D needs WebGL2 with hardware acceleration. If the renderer stops, the gallery offers **Retry** and keeps the scene visible as a still. Choose **Compatibility** or **Static** to use a 4K still without loading the engine.
+
 **Rendering** controls the cost of animation. Changes apply immediately and persist in the current profile.
 
 | Setting | What it does |
 | --- | --- |
-| **Quality** (default) | Draws the four original scenes at the window’s physical pixel size. Vector scenes such as Snow Pines keep their native animation timing. |
+| **Quality** (default) | Draws the originals and live 3D scenes at the window’s physical pixel size. Vector scenes such as Snow Pines keep their native animation timing. |
 | Balanced | Limits canvas width to 1,600 pixels. Targets 15 frames per second, 10 on battery when detected and 8 during input or scrolling. |
 | Efficiency | Limits canvas width to 960 pixels and targets 8 frames per second. |
 | Static | Keeps the artwork still. |
 
-For the four original backgrounds, **Quality motion** changes how often Extra draws a frame. All three options keep the same detail and animation speed.
+For the originals and live 3D scenes, **Quality motion** changes how often Extra draws a frame. All three options keep the same detail and animation speed.
 
 - **Display synchronised** (default) follows the display up to 60 frames per second. This uses the most power.
 - **Smooth** draws every second frame of that schedule. On a 60 Hz display it draws 30 frames per second.
