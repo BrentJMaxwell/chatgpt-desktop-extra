@@ -77,6 +77,7 @@ The check prepares an isolated desktop, unpacks the result and verifies both the
 Gitea runs the signed check on pull requests into `main`, on pushes to `main` and daily at 19:17 UTC (06:17 AEDT or 05:17 AEST the next day).
 Pull requests into `main` must pass both the signed check and the Arch build on the current revision. Pull requests into `development` require only the Arch build.
 See [required checks](docs/TESTING.md#required-checks) if a check is missing or fails.
+Only a failed daily check opens or refreshes the [compatibility issue](docs/TESTING.md#daily-compatibility-issue).
 
 The Arch job runs `./tools/verify` on pull requests and pushes to `development` and `main`. Use an isolated, disposable Docker runner labelled `ubuntu-latest` with no host mounts, Docker socket or private credentials in jobs. Queued jobs have not run.
 

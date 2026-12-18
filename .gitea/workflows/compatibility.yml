@@ -28,3 +28,29 @@ jobs:
           mkdir dist
           chown tester:tester dist
           runuser -u tester -- ./tools/check-upstream
+
+  report:
+    needs: compatibility
+    if: >-
+      always() && github.event_name == 'schedule' && github.ref == 'refs/heads/main' &&
+      github.repository == 'brent/chatgpt-desktop-extra' && needs.compatibility.result == 'failure'
+    concurrency:
+      group: daily-compatibility-issue
+      cancel-in-progress: false
+    permissions:
+      contents: read
+      actions: read
+      issues: write
+    runs-on: ubuntu-latest
+    container: node:22-bookworm@sha256:a9d1a8d55c021ed343f07bf360b214da01a663c00e1ea1ab925e64b296611a31
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Report the failed daily check
+        env:
+          RUN_ID: ${{ github.run_id }}
+          CHECKED_SHA: ${{ github.sha }}
+          GITEA_TOKEN: ${{ secrets.GITEA_TOKEN }}
+        run: node tools/report-compatibility.cjs
