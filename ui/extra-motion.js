@@ -4,7 +4,7 @@ import { svgFor, themes, animated } from './extra-scenes.js'
 export function motion(stage, preview, draw) {
   const main = surface(stage)
   const mini = surface(preview)
-  let frame, elapsed = 0, started, next, current, state
+  let frame, elapsed = 0, started, next, skip, current, state
   let battery, busyUntil = 0
   function clock(now) {
     return elapsed + (started == null ? 0 : (now - started) * state.speed)
@@ -20,13 +20,25 @@ export function motion(stage, preview, draw) {
   }
   function tick(now) {
     frame = requestAnimationFrame(tick)
-    if (now < next) return
+    const interval = cadence()
+    if (!interval && state.pacing !== 'original') {
+      // Follow display refreshes up to 60 fps. Carry fractional time on
+      // faster displays, tolerate clock rounding and discard missed frames.
+      const period = 1000 / 60
+      if (now + 0.5 < next) return
+      next = (now + 0.5 >= next + period ? now : next) + period
+      if (state.pacing === 'smooth') {
+        skip = !skip
+        if (skip) return
+      }
+    } else {
+      if (now < next) return
+      next = interval ? Math.max(next + interval, now) : now + 40
+    }
     const view = state.open ? mini : main
     const time = clock(now)
     if (view.canvas) paint(view, time)
     else for (const a of view.animations) a.currentTime = time
-    const interval = cadence()
-    next = interval ? Math.max(next + interval, now) : now + 40
   }
   function update(options = state) {
     if (!options) return
@@ -52,7 +64,8 @@ export function motion(stage, preview, draw) {
       paint(view, elapsed)
     }
     if (running && (active.canvas || (active.animations.length && cadence()))) {
-      next = now + (cadence() || 40)
+      skip = false
+      next = now + (cadence() || (state.pacing === 'original' ? 40 : 1000 / 60))
       frame = requestAnimationFrame(tick)
     }
   }

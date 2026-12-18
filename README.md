@@ -66,10 +66,16 @@ Already have the dependencies? Run `./extra.py --sandbox` directly from the chec
 
 | Setting | What it does |
 | --- | --- |
-| **Quality** (default) | Draws the four original scenes at the window’s physical pixel size and keeps vector animation at its original timing. Large windows can use more power. |
+| **Quality** (default) | Draws the four original scenes at the window’s physical pixel size. Vector scenes such as Snow Pines keep their native animation timing. |
 | Balanced | Limits canvas width to 1,600 pixels. Targets 15 frames per second, 10 on battery when detected and 8 during input or scrolling. |
 | Efficiency | Limits canvas width to 960 pixels and targets 8 frames per second. |
 | Static | Keeps the artwork still. |
+
+For the four original backgrounds, **Quality motion** changes how often Extra draws a frame. All three options keep the same detail and animation speed.
+
+- **Display synchronised** (default) follows the display up to 60 frames per second. This uses the most power.
+- **Smooth** draws every second frame of that schedule. On a 60 Hz display it draws 30 frames per second.
+- **Original** keeps the 0.4.1 timing. It waits at least 40 milliseconds between frames, giving 20 frames per second at 60 Hz.
 
 Motion pauses when the window loses focus or becomes hidden. Extra respects reduced motion. Only the preview moves while the gallery is open.
 

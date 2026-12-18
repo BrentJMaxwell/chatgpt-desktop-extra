@@ -14,7 +14,7 @@ function startExtras() {
 
   const key = 'desktop-extra.appearance.v1'
   const reduced = window.matchMedia('(prefers-reduced-motion: reduce)')
-  const defaults = { profile: 'quality', scene: 'aurora', background: '', strength: 30, motion: !reduced.matches, speed: 1, blur: 10 }
+  const defaults = { profile: 'quality', pacing: 'sync', scene: 'aurora', background: '', strength: 30, motion: !reduced.matches, speed: 1, blur: 10 }
   let prefs = { ...defaults }
   try {
     const saved = JSON.parse(localStorage.getItem(key))
@@ -23,6 +23,7 @@ function startExtras() {
         if (typeof saved[field] === typeof defaults[field]) prefs[field] = saved[field]
       }
       if (!['quality','balanced','efficiency','static'].includes(prefs.profile)) prefs.profile = 'quality'
+      if (!['sync','smooth','original'].includes(prefs.pacing)) prefs.pacing = defaults.pacing
       if (prefs.scene === 'off' || !Object.hasOwn(themes, prefs.background)) prefs.background = ''
       if (/^#[0-9a-f]{6}$/i.test(saved.accent)) prefs.accent = saved.accent
       if (reduced.matches) prefs.motion = false
@@ -53,6 +54,11 @@ function startExtras() {
         <label>Rendering <select name="profile">
           <option value="quality">Quality</option><option value="balanced">Balanced</option>
           <option value="efficiency">Efficiency</option><option value="static">Static</option>
+        </select></label>
+        <label>Quality motion <select name="pacing">
+          <option value="sync">Display synchronised</option>
+          <option value="smooth">Smooth</option>
+          <option value="original">Original</option>
         </select></label>
         <label>Background <select name="background"><option value="">Theme default</option><option value="off">None</option></select></label>
         <label>Accent colour <input type="color" aria-label="Accent colour"></label>
@@ -89,8 +95,10 @@ function startExtras() {
   const save = find('[data-save]')
   const background = find('[name=background]')
   const profile = find('[name=profile]')
+  const pacing = find('[name=pacing]')
   const render = motion(stage, find('.extra-art'), draw)
   profile.onchange = () => { prefs.profile = profile.value; apply() }
+  pacing.onchange = () => { prefs.pacing = pacing.value; apply() }
   const favourites = new Set()
   const starKey = 'desktop-extra.themes.v1'
   try {
@@ -196,7 +204,7 @@ function startExtras() {
     const scene = prefs.background || prefs.scene
     const palette = [themes[scene].name, ...themes[scene][mode()]]
     palette[1] = prefs.accent || palette[1]
-    render({ scene, mode: mode(), palette, speed: prefs.speed, profile: prefs.profile,
+    render({ scene, mode: mode(), palette, speed: prefs.speed, profile: prefs.profile, pacing: prefs.pacing,
       play: prefs.motion && prefs.profile !== 'static' && !reduced.matches, open: panel.open })
   }
   let selected
@@ -216,6 +224,9 @@ function startExtras() {
     colour.disabled = background.disabled = off
     background.value = prefs.background
     profile.value = prefs.profile
+    pacing.value = prefs.pacing
+    pacing.parentElement.hidden = prefs.profile !== 'quality' || !moving ||
+      themes[prefs.background || prefs.scene].category !== 'original'
     if (selected !== prefs.scene) {
       cards.get(selected)?.setAttribute('aria-pressed', false)
       cards.get(prefs.scene)?.setAttribute('aria-pressed', true)

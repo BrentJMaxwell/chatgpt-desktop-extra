@@ -55,6 +55,7 @@ async function test(browser) {
   }
   await page.click('#extra-toggle')
   assert.equal(await page.inputValue('[name=profile]'),'quality')
+  assert.equal(await page.inputValue('[name=pacing]'),'sync')
   assert.equal(await page.inputValue('[name=speed]'),'1.5')
   await page.waitForFunction(()=>document.querySelector('.extra-sample img')?.naturalWidth>0)
   const first=await page.evaluate(()=>framesPainted)
@@ -62,7 +63,9 @@ async function test(browser) {
   assert.equal(await page.evaluate(()=>framesPainted),first,'background repainted behind preview')
   assert(await page.locator('.extra-sample img[src]').count()<30)
   if(shots) await page.screenshot({path:shots+'/gallery.png'})
+  await page.selectOption('[name=pacing]','smooth')
   await page.selectOption('[name=profile]','static')
+  assert(await page.locator('[name=pacing]').isHidden())
   await page.keyboard.press('Escape')
   await page.waitForFunction(()=>!document.querySelector('[data-scene]'))
   await page.reload()
@@ -81,7 +84,10 @@ async function test(browser) {
     assert.equal(await page.evaluate(()=>stage.firstElementChild.width),profile==='efficiency'?960:1200)
     await page.click('#extra-toggle')
   }
+  assert.equal(await page.inputValue('[name=pacing]'),'smooth')
+  await page.selectOption('[name=pacing]','original')
   await page.locator('[data-scene=cde-snow-pines]').click()
+  assert(await page.locator('[name=pacing]').isHidden())
   await page.keyboard.press('Escape')
   await page.waitForFunction(()=>stage.getAnimations().length>0)
   const time=()=>page.evaluate(()=>stage.getAnimations()[0].currentTime)
@@ -98,6 +104,69 @@ async function test(browser) {
   assert.deepEqual(errors,[])
   await page.close()
   console.log('PASS Quality default, pixel sizes, scale transitions, preview, static, profiles, persistence, reduced motion')
+}
+
+// Drive the actual animation loop with display timestamps, including a
+// monitor change on the same surface. No dependency on the CI display rate.
+async function checkPacing(browser) {
+  const {page,errors}=await fixture(browser,dir,{scene:'winter',motion:false})
+  const samples=await page.evaluate(async()=>{
+    const {motion}=await import('/assets/extra-motion.js')
+    let now=0,id=0
+    const pending=new Map(), draws=[]
+    Object.defineProperty(performance,'now',{value:()=>now})
+    window.requestAnimationFrame=fn=>{pending.set(++id,fn);return id}
+    window.cancelAnimationFrame=key=>pending.delete(key)
+    const surface=()=>document.createElement('div')
+    const update=motion(surface(),surface(),(_,scene,palette,time)=>draws.push(time))
+    const results=[]
+    for(const pacing of ['sync','smooth','original']){
+      const state={scene:'aurora',profile:'quality',pacing,speed:1.5,play:true}
+      update(state)
+      for(const hz of [50,60,90,120,144,50]){
+        const start=now, gaps=[]
+        let last=0,maxError=0
+        for(let i=1;i<=hz*4;i++){
+          now=start+i*1000/hz+(pacing==='original'?0:[0,.1,-.1][i%3])
+          const count=draws.length
+          for(const [key,fn] of [...pending]){pending.delete(key);fn(now)}
+          if(draws.length>count){
+            if(last) gaps.push(i-last)
+            last=i
+            maxError=Math.max(maxError,Math.abs(draws.at(-1)-now*1.5/1000))
+          }
+        }
+        results.push({pacing,hz,count:gaps.length+1,min:Math.min(...gaps),max:Math.max(...gaps),maxError})
+      }
+      update({...state,play:false})
+      if(pending.size) throw Error('Paused loop kept running')
+    }
+    update({scene:'aurora',profile:'quality',pacing:'sync',speed:1,play:true})
+    for(const hidden of [true,false]){
+      let paused=true
+      if(hidden) Object.defineProperty(document,'hidden',{get:()=>paused})
+      else Object.defineProperty(document,'hasFocus',{value:()=>!paused})
+      const notify=()=>hidden ? document.dispatchEvent(new Event('visibilitychange')) :
+        window.dispatchEvent(new Event(paused?'blur':'focus'))
+      notify()
+      if(pending.size) throw Error('Inactive window kept running')
+      const frozen=draws.at(-1)
+      now+=5000
+      paused=false
+      notify()
+      if(pending.size!==1 || draws.at(-1)!==frozen) throw Error('Resume jumped or duplicated the loop')
+    }
+    return results
+  })
+  for(const row of samples){
+    const {pacing,hz,count,min,max,maxError}=row
+    const target=pacing==='original'?hz/Math.ceil(hz*.04):Math.min(hz,60)/(pacing==='smooth'?2:1)
+    assert(Math.abs(count-target*4)<=1,JSON.stringify(row))
+    assert(max-min<=1 && maxError<.00001,JSON.stringify(row))
+  }
+  assert.deepEqual(errors,[])
+  await page.close()
+  console.log('PASS pacing, screen changes, speed and pause at 50/60/90/120/144 Hz, visibility and focus')
 }
 
 async function checkAurora(browser) {
@@ -198,6 +267,7 @@ async function compare(browser){
   const args=process.env.EXTRA_GPU ? ['--enable-gpu','--use-gl=angle','--use-angle=gl'] : []
   const browser=await chromium.launch({executablePath:process.env.CHROMIUM,args})
   try{
+    await checkPacing(browser)
     await test(browser)
     await checkAurora(browser)
     await checkSnow(browser)

@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.4.2 · 18 December 2026
+
+- Synchronise Quality motion with the display by default, up to 60 frames per second.
+- Add Smooth and Original timing for the four original backgrounds. Keep the same resolution, detail and motion speed.
+- Test timing across 50, 60, 90, 120 and 144 Hz, including changes between displays.
+
 ## 0.4.1 · 18 December 2026
 
 - Draw Northern Lights in two sections aligned to physical pixels. Keep the original curves, gradients and animation speed.
