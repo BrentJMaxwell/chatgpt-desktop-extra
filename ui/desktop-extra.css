@@ -1,4 +1,6 @@
 #extra-stage {
+  contain: strict;
+  will-change: transform;
   position: fixed;
   inset: 0;
   width: 100%;

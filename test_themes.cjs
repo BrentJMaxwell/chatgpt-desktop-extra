@@ -18,7 +18,7 @@ const path = require('node:path')
           contentType: 'text/html',
           body: '<html data-theme="dark"><body style="background:#19191b"><div id="root"></div><script type="module" src="/assets/desktop-extra.js"></script></body></html>',
         })
-      if (!/^(desktop-extra|extra-library|extra-scenes|extra-motion|extra-(?:art|still)-[a-z0-9-]+)\.(js|css|svg)$/.test(file)) return route.abort()
+      if (!/^(desktop-extra|extra-library|extra-scenes|extra-motion|extra-aurora|extra-draw|extra-(?:art|still)-[a-z0-9-]+)\.(js|css|svg)$/.test(file)) return route.abort()
       return route.fulfill({ path: path.join(process.cwd(), process.env.EXTRA_ASSETS || 'dist', file) })
     })
     page.setDefaultTimeout(3000)

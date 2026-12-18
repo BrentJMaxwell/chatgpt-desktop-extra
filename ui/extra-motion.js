@@ -1,4 +1,5 @@
 import { svgFor, themes, animated } from './extra-scenes.js'
+import { aurora } from './extra-aurora.js'
 
 // One timeline per scene. Only the visible preview moves while the gallery is open.
 export function motion(stage, preview, draw) {
@@ -16,7 +17,13 @@ export function motion(stage, preview, draw) {
   }
   function paint(view, time) {
     const canvas = view.canvas
-    if (canvas) draw(canvas, current, state.palette, time / 1000, state.profile, view.size)
+    if (!canvas) return
+    try {
+      draw(canvas, current, state.palette, time / 1000, state.profile, view.size, view.shader)
+    } catch (error) {
+      if (!view.shader) throw error
+      view.fallback()
+    }
   }
   function tick(now) {
     frame = requestAnimationFrame(tick)
@@ -72,19 +79,47 @@ export function motion(stage, preview, draw) {
   function surface(host) {
     const shadow = host.attachShadow({ mode: 'closed' })
     let key
-    const view = { animations: [], canvas: null, size: null, show }
+    const view = { animations: [], canvas: null, size: null, show, fallback }
+    function mount(gpu) {
+      const canvas = document.createElement('canvas')
+      if (gpu) view.shader = aurora(canvas, fallback)
+      view.canvas = canvas
+      canvas.dataset.renderer = gpu ? 'gpu' : 'canvas'
+      canvas.style.cssText = 'width:100%;height:100%;display:block'
+      shadow.replaceChildren(canvas)
+    }
+    function fallback() {
+      view.shader?.dispose()
+      view.shader = null
+      mount(false)
+      paint(view, clock(performance.now()))
+      reportFallback()
+    }
+    function reportFallback() {
+      document.querySelector('#extra-panel [role=status]').textContent =
+        'GPU unavailable. Using Canvas. Switch to Canvas and back to retry.'
+    }
     function show(id, mode) {
-      if (key === id + mode) return
-      key = id + mode
+      const gpu = id === 'aurora' && state.profile === 'quality' && state.renderer === 'gpu'
+      const nextKey = id + mode + (gpu ? '-gpu' : '')
+      if (key === nextKey) {
+        if (gpu && !view.shader && state.open) reportFallback()
+        return
+      }
+      key = nextKey
+      view.shader?.dispose()
+      view.shader = null
       if (!animated(id)) {
         shadow.replaceChildren()
         view.canvas = null
         view.animations = []
       } else if (themes[id].category === 'original') {
         view.animations = []
-        view.canvas = document.createElement('canvas')
-        view.canvas.style.cssText = 'width:100%;height:100%;display:block'
-        shadow.replaceChildren(view.canvas)
+        if (gpu) {
+          try { mount(true) } catch { fallback() }
+        } else {
+          mount(false)
+        }
       } else {
         // Keep the previous frame until the selected artwork is available.
         for (const a of view.animations) a.pause()

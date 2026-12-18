@@ -33,6 +33,8 @@ node test_render.cjs
 
 For rendering changes, run `EXTRA_GPU=1 node test_render.cjs` on a Linux machine with working OpenGL. This requests hardware acceleration. Check the renderer name in the benchmark output. Test with the default graphics memory budget so missing 4K tiles remain visible.
 
+Run `EXTRA_GPU=1 tools/verify` on an idle 60 Hz test host to include the shader comparison, context loss and a four-second compositor check at laptop and 4K sizes. Each size must reach 59 fps with at most two gaps over 25 ms. Use `LONG_CHAT=1 SCENES=aurora VARIANTS=baseline,gpu,canvas node tools/benchmark.cjs /path/to/previous/ui dist` to compare renderers behind 600 paragraphs. The trace measures Chromium display swaps before physical presentation. Set `TRACE=0` for an untraced CPU comparison. Linux graphics counters cover the browser GPU process when the driver exposes them.
+
 `node test_render.cjs` simulates 50, 60, 90, 120 and 144 Hz on a single timeline. It checks frame spacing, speed and pause behaviour.
 
 To compare Northern Lights timings, run `TRIALS=4 SAMPLE_MS=20000 SCENES=aurora VARIANTS=baseline,quality,smooth,original node tools/benchmark.cjs /path/to/previous/ui dist`. Use `SCENES=cde-snow-pines VARIANTS=baseline,quality` for vector animation. Use the same Chromium executable, GPU and power settings for both. The fixture reports total Chromium CPU as a percentage of one core. Gallery times cover synchronous event handling. They exclude deferred image decoding and painting.

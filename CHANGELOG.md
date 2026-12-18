@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.4.3 · 18 December 2026
+
+- Draw Northern Lights in Quality with a WebGL2 shader by default. Keep Canvas as a selectable and automatic fallback.
+- Isolate the animation layer from the conversation and preserve native resolution and display timing.
+- Check artwork against Canvas and measure compositor frame intervals, CPU use and available graphics counters on a long conversation.
+- Add contributor and agent guides. Check version numbers, documentation links, plan status, source size and browser imports before packaging.
+
 ## 0.4.2 · 18 December 2026
 
 - Synchronise Quality motion with the display by default, up to 60 frames per second.

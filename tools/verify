@@ -2,14 +2,19 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 gitleaks git --redact --no-banner --log-opts=HEAD
+export NODE_PATH="${NODE_PATH:+$NODE_PATH:}/usr/lib/node_modules"
 node tools/check-repo.cjs
 node --test test_repo.cjs
 node tools/assets.mjs dist
 python -m unittest -v
-NODE_PATH="${NODE_PATH:-}:/usr/lib/node_modules" node --test test_models.cjs test_picker.cjs
+node --test test_models.cjs test_picker.cjs
 for file in ui/*.js; do node --check "$file"; done
 desktop-file-validate ./*.desktop
 node test_themes.cjs
 node test_render.cjs
+if [[ ${EXTRA_GPU:-} == 1 ]]; then
+  SCENES=aurora VARIANTS=gpu SIZES=laptop,external TRIALS=1 SAMPLE_MS=4000 LONG_CHAT=1 \
+    TRACE=1 MIN_FPS=59 MAX_LONG_GAPS=2 node tools/benchmark.cjs dist dist
+fi
 makepkg --nodeps --clean --force --noconfirm
 pacman -Qip "$(makepkg --packagelist)"
