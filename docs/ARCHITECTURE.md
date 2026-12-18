@@ -15,6 +15,7 @@ The launchers, build tools and browser have different responsibilities.
 | Graphics | [extra-gpu.js](../ui/extra-gpu.js) and [extra-metrics.js](../ui/extra-metrics.js) | Manage graphics contexts and measure playback |
 | 3D | [extra-player.js](../ui/extra-player.js) and [extra-world.js](../ui/extra-world.js) | Share one live surface and load the selected environment |
 | Environment controls | [extra-environment.js](../ui/extra-environment.js) and [extra-camera.js](../ui/extra-camera.js) | Apply local conditions and camera settings |
+| Local scenes | [extra-pack.js](../ui/extra-pack.js) and [extra-store.js](../ui/extra-store.js) | Validate files and save scenes in the profile |
 | Distribution | [PKGBUILD](../PKGBUILD) and [assets.mjs](../tools/assets.mjs) | Package the launcher, browser modules and notices |
 
 The launcher calls the archive and picker tools. Keep browser code under `ui/`.

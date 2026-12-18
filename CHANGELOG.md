@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.6.0 · 18 December 2026
+
+- Keep one full-resolution frame behind the 3D preview, including the active lighting and local model. Use the packaged still if capture fails.
+- Save up to 12 local 3D scenes per desktop profile. Use **Local scenes** to import, export and remove them.
+- Place a self-contained GLB model in any built-in 3D environment. Adjust its side, height, size, angle and spin.
+- Validate scene files before saving and on reload. Reject external resources and unsupported geometry. Keep the base scene available if the model or local storage fails.
+- Protect saved copies from edits, duplicate names and stale removal requests. Confirm removal before deleting a scene.
+
 ## 0.5.1 · 18 December 2026
 
 - Adjust the camera, lighting, simulated weather and accent tint for each 3D environment. Keep the original camera and light by default.

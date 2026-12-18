@@ -64,6 +64,27 @@ async function test(browser) {
       await ready('preview',id)
     }
     assert.equal(await engineRequests(),1)
+    await page.evaluate(()=>{
+      window.bitmap=window.createImageBitmap
+      window.createImageBitmap=(source,...args)=>{
+        if(source.dataset?.renderer==='world')return new Promise((resolve,reject)=>{window.rejectCapture=reject})
+        return bitmap(source,...args)
+      }
+    })
+    await choose('cosy-study')
+    await ready('preview','cosy-study')
+    await page.waitForFunction(()=>window.rejectCapture && stage.querySelector('[data-snapshot="cosy-study"]'))
+    await page.evaluate(()=>{window.createImageBitmap=bitmap})
+    await choose('ocean-dusk')
+    await ready('preview','ocean-dusk')
+    await page.evaluate(()=>rejectCapture(Error('Obsolete capture')))
+    assert.equal(await page.evaluate(()=>stage.firstChild.dataset.snapshot),'ocean-dusk')
+    await page.evaluate(()=>{window.createImageBitmap=()=>{throw Error('No bitmap available')}})
+    await choose(ids.at(-1))
+    await ready('preview',ids.at(-1))
+    await still()
+    assert.equal(await page.evaluate(()=>stage.firstChild.dataset.still),ids.at(-1))
+    await page.evaluate(()=>{window.createImageBitmap=bitmap})
     await close()
     await ready('stage',ids.at(-1))
     const c=await page.context().newCDPSession(page)
@@ -125,7 +146,7 @@ async function test(browser) {
   assert.deepEqual(errors,[])
   await page.close()
   console.log('PASS eight 3D choices, lazy loading, 4K posters, missing GPU and narrow layout'+
-    (gpu?', one context, animated worlds, diagnostics, screen changes, pause, loss and retry':''))
+    (gpu?', one context, animated worlds, diagnostics, snapshot races, screen changes, pause, loss and retry':''))
 }
 
 ;(async()=>{

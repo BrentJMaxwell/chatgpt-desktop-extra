@@ -1,6 +1,7 @@
 import * as T from './extra-three.js'
 import { context } from './extra-gpu.js'
 import { environment } from './extra-environment.js'
+import { displayObject } from './extra-object.js'
 import { field } from './extra-field.js'
 import { orbital } from './extra-orbital.js'
 import { singularity } from './extra-singularity.js'
@@ -22,11 +23,11 @@ const scenes = {
   'orbital-sunrise':orbital
 }
 
-export function world(canvas, fallback, id) {
-  return context(canvas,fallback,gl => build(gl,id),true)
+export function world(canvas, fallback, id, parts) {
+  return context(canvas,fallback,gl => build(gl,id,parts),true)
 }
 
-function build(gl, id) {
+function build(gl, id, parts) {
   const renderer = new T.WebGLRenderer({context:gl,canvas:gl.canvas,alpha:false,antialias:true})
   let error
   renderer.debug.onShaderError = (gl,p,v,f) => {
@@ -55,6 +56,7 @@ function build(gl, id) {
   try{
     const move = scenes[id](w)
     camera.lookAt(target)
+    const object=parts && displayObject(w,parts)
     effects=environment(w,id)
     let colour
     const draw = (time,_,__,accent,base,glow,settings)=>{
@@ -71,6 +73,7 @@ function build(gl, id) {
       }
       u.t.value=time
       move?.(time)
+      object?.(time,settings.object)
       effects.update(time,settings,accent)
       renderer.render(scene,camera)
       if(error) throw error
