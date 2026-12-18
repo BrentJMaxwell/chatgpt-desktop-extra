@@ -1,6 +1,7 @@
 # Changelog
 
 **Unreleased** · Pull requests into `main` must pass the signed ChatGPT compatibility check alongside the Arch build.
+Failed daily checks now share one Gitea issue with diagnostics and recovery steps.
 
 ## 0.6.0 · 18 December 2026
 
