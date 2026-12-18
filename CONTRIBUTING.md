@@ -6,9 +6,10 @@ A small reproduction is particularly helpful after a ChatGPT update. If the prob
 
 Start a short-lived branch from `development` and send your pull request back there. The public `main` branch is for stable snapshots. Keep each pull request focused on one problem and include a before and after screenshot for a visual change. Use a disposable profile and check every image for private information.
 
-Run these checks from the repository root with Python 3, Node.js and the Arch `acorn` package.
+Run these checks from the repository root with Python 3, Node.js and the Arch `asar` and `acorn` packages.
 
 ```sh
+node tools/assets.mjs dist
 python -m unittest -v
 NODE_PATH=/usr/lib/node_modules node --test test_models.cjs test_picker.cjs
 node --check ui/desktop-extra.js
@@ -24,7 +25,10 @@ For the gallery test, install Playwright as a local development dependency. Chro
 npm install --no-save --no-package-lock playwright
 npx playwright install chromium
 node test_themes.cjs
+node test_render.cjs
 ```
+
+To compare two builds, run `TRIALS=3 SAMPLE_MS=1750 node tools/benchmark.cjs /path/to/previous/ui dist`. Use the same Chromium executable, GPU and power settings for both. The fixture reports total Chromium CPU as a percentage of one core. Gallery times cover synchronous event handling. They exclude deferred image decoding and painting.
 
 Set `CHROMIUM` to an absolute executable path if you have a compatible browser already installed. The test checks both colour modes, favourites, search, reduced motion, pause and resume, and a narrow window.
 
@@ -55,8 +59,8 @@ From a reviewed release checkout, copy a fixed snapshot and enable the user time
 ```sh
 dest="$HOME/.local/lib/chatgpt-extra-check"
 install -Dm755 tools/check-upstream "$dest/tools/check-upstream"
-install -Dm644 extra.py "$dest/extra.py"
-install -Dm644 -t "$dest/ui" ui/*.js ui/*.css
+install -Dm644 -t "$dest" extra.py archive.py housekeeping.py recovery.py picker.cjs
+node tools/assets.mjs "$dest/ui"
 install -Dm644 -t "$HOME/.config/systemd/user" tools/chatgpt-extra-check.*
 systemctl --user daemon-reload
 systemctl --user enable --now chatgpt-extra-check.timer
@@ -78,7 +82,7 @@ The timer runs between 06:17 and 06:27 local time. Stop future checks with `syst
 
 - [extra.py](extra.py) prepares the cache and checks profile locks. [recovery.py](recovery.py) handles startup guidance.
 - [picker.cjs](picker.cjs) parses the desktop JavaScript and requires one matching menu, filter and row. Preserve native selection handlers. If the structure changes, leave the menu untouched and mark the copy as themes only. The upstream check must still fail until the full integration works.
-- [desktop-extra.js](ui/desktop-extra.js) owns the picker and preferences. [extra-scenes.js](ui/extra-scenes.js) handles artwork and playback.
+- [desktop-extra.js](ui/desktop-extra.js) owns the gallery and preferences. [assets.mjs](tools/assets.mjs) builds artwork and thumbnails. [extra-scenes.js](ui/extra-scenes.js) loads scenes and [extra-motion.js](ui/extra-motion.js) controls playback.
 - [models.js](ui/models.js) extends the native picker. Preserve disabled rows, selection handlers and provider IDs.
 - [Theme credits](THIRD_PARTY.md) explain the generated library. Review the source and attribution before importing new artwork.
 

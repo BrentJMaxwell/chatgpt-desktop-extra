@@ -1,0 +1,12 @@
+[Unit]
+Description=Prepare the local ChatGPT Extra cache after a package update
+
+[Service]
+Type=oneshot
+ExecStartPre=/usr/bin/sh -c 'while test -e /var/lib/pacman/db.lck; do sleep 2; done'
+ExecStart=/usr/bin/chatgpt-desktop-extra --prepare
+TimeoutStartSec=10min
+Nice=15
+IOSchedulingClass=idle
+NoNewPrivileges=true
+UMask=0077

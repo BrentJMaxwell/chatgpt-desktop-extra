@@ -1,0 +1,10 @@
+[Unit]
+Description=Watch the installed ChatGPT desktop for updates
+
+[Path]
+PathChanged=/usr/lib/chatgpt/resources/webview.asar
+PathChanged=/usr/lib/chatgpt/resources/linux-package-metadata.json
+PathChanged=/usr/lib/chatgpt-desktop-extra/extra.py
+
+[Install]
+WantedBy=default.target

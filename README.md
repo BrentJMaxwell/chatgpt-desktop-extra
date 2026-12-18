@@ -62,6 +62,17 @@ Already have the dependencies? Run `./extra.py --sandbox` directly from the chec
 
 **Themes.** Press <kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>,</kbd> or click **✦**. Choose a thumbnail for a live preview. Try **Nord** with **Snow Pines**, then change **Background** to **None** to keep only the colours. Click **☆ Save** to find it under **Favourites**. Changes apply immediately. Select **System** to return to the desktop appearance.
 
+**Rendering** controls the cost of animation. Changes apply immediately and persist in the current profile.
+
+| Setting | What it does |
+| --- | --- |
+| **Quality** (default) | Draws the four original scenes at the window’s physical pixel size and keeps vector animation at its original timing. Large windows can use more power. |
+| Balanced | Limits canvas width to 1,600 pixels. Targets 15 frames per second, 10 on battery when detected and 8 during input or scrolling. |
+| Efficiency | Limits canvas width to 960 pixels and targets 8 frames per second. |
+| Static | Keeps the artwork still. |
+
+Motion pauses when the window loses focus or becomes hidden. Extra respects reduced motion. Only the preview moves while the gallery is open.
+
 **Models.** In Codex, click the model in the composer and then its name to open the full list. Search by ID or filter by provider prefix. Star a model and choose **★ Saved** to find it again. The app still controls model availability and billing. Screenshots show an offline test catalogue.
 
 ## Choose a profile
@@ -79,6 +90,10 @@ Sandbox keeps separate local settings and history. It still runs as your Linux u
 ## Updates
 
 After a `chatgpt-bin` update, quit and reopen Extra. The launcher detects the changed build and prepares a fresh copy. To check compatibility before you quit, run `chatgpt-desktop-extra --prepare`.
+
+To prepare the copy in the background after a package update, run `systemctl --user enable --now chatgpt-extra-prepare.path`. This optional watcher waits for pacman to finish. Check its last result with `systemctl --user status chatgpt-extra-prepare.service`. Disable it with `systemctl --user disable --now chatgpt-extra-prepare.path`.
+
+After a successful launch, Extra removes older idle cached builds. It keeps running builds and the most recent previous copy with full model support.
 
 To update **Extra itself**, install the newer release package or run these commands from a clean checkout. Review the changes and relaunch after installation.
 
