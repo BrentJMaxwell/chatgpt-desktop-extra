@@ -12,6 +12,7 @@ The launchers, build tools and browser have different responsibilities.
 | Appearance | [desktop-extra.js](../ui/desktop-extra.js) | Own the gallery, settings and visible controls |
 | Motion | [extra-motion.js](../ui/extra-motion.js) and [extra-scenes.js](../ui/extra-scenes.js) | Schedule frames and resolve artwork |
 | Drawing | [extra-draw.js](../ui/extra-draw.js) and [extra-aurora.js](../ui/extra-aurora.js) | Size the drawing surface, shade Northern Lights and retain the Canvas fallback |
+| Graphics | [extra-gpu.js](../ui/extra-gpu.js) and [extra-metrics.js](../ui/extra-metrics.js) | Manage graphics contexts and measure playback |
 | Distribution | [PKGBUILD](../PKGBUILD) and [assets.mjs](../tools/assets.mjs) | Package the launcher, browser modules and notices |
 
 The launcher calls the archive and picker tools. Keep browser code under `ui/`.

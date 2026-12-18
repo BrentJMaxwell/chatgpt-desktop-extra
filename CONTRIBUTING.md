@@ -33,7 +33,7 @@ node test_render.cjs
 
 For rendering changes, run `EXTRA_GPU=1 node test_render.cjs` on a Linux machine with working OpenGL. This requests hardware acceleration. Check the renderer name in the benchmark output. Test with the default graphics memory budget so missing 4K tiles remain visible.
 
-Run `EXTRA_GPU=1 tools/verify` on an idle 60 Hz test host to include the shader comparison, context loss and a four-second compositor check at laptop and 4K sizes. Each size must reach 59 fps with at most two gaps over 25 ms. Use `LONG_CHAT=1 SCENES=aurora VARIANTS=baseline,gpu,canvas node tools/benchmark.cjs /path/to/previous/ui dist` to compare renderers behind 600 paragraphs. The trace measures Chromium display swaps before physical presentation. Set `TRACE=0` for an untraced CPU comparison. Linux graphics counters cover the browser GPU process when the driver exposes them.
+Run `EXTRA_GPU=1 tools/verify` on an idle 60 Hz test host to compare four shaders with Canvas and test context loss. The compositor check requires 59 fps with at most two gaps over 25 ms at laptop and 4K sizes. Use `LONG_CHAT=1 SCENES=aurora,winter,sunset,orbit VARIANTS=baseline,gpu,canvas node tools/benchmark.cjs /path/to/previous/ui dist` to compare renderers behind 600 paragraphs. The trace measures Chromium display swaps before physical presentation. Set `TRACE=0` for an untraced CPU comparison. Linux graphics counters cover the browser GPU process when available. Package energy requires a readable CPU energy counter. Whole-system power requires a discharging battery sampled for at least 30 seconds.
 
 `node test_render.cjs` simulates 50, 60, 90, 120 and 144 Hz on a single timeline. It checks frame spacing, speed and pause behaviour.
 

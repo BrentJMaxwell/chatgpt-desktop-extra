@@ -12,7 +12,7 @@ or use their own model while keeping existing themes and preferences usable.
 ## Steps
 
 - [x] 0.4.3 · Accelerate Northern Lights and retain Canvas fallback.
-- [ ] 0.4.4 · Extend acceleration to all four originals and show diagnostics.
+- [x] 0.4.4 · Extend acceleration to all four originals and show diagnostics.
 - [ ] 0.5.0 · Add eight 3D environments with stills and recovery.
 - [ ] 0.5.1 · Add camera, lighting and weather controls.
 - [ ] 0.6.0 · Add a local scene library with validated model import and export.

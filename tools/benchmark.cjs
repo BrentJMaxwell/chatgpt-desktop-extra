@@ -10,6 +10,18 @@ const sizes = { laptop: [1800,1125,1.6], external: [2194,1234,1.75], other: [225
 const num = x => +x.toFixed(2)
 const sleep = ms => new Promise(r => setTimeout(r, ms))
 
+// Linux package energy and system battery discharge are different scopes.
+// Never treat charging power or an unreadable counter as GPU consumption.
+function energy() {
+  const read = file => {
+    try { return fs.readFileSync('/sys/class/' + file, 'utf8').trim() } catch { return '' }
+  }
+  const battery = read('power_supply/BAT0/status')
+  const measured = read('powercap/intel-rapl:0/energy_uj')
+  return {battery, packageUJ: measured ? Number(measured) : undefined,
+    batteryUWh: battery === 'Discharging' ? Number(read('power_supply/BAT0/energy_now')) || undefined : undefined}
+}
+
 // Per-client Linux DRM counters. Omit unsupported readings rather than reporting zeros.
 function gpuStats(pid) {
   const dir='/proc/'+pid+'/fdinfo/'
@@ -39,7 +51,7 @@ async function run(browser, system, size, name, variant) {
   const [width,height,deviceScaleFactor] = sizes[size]
   const dir = variant === 'baseline' ? baseline : candidate
   const pacing = ['sync','smooth','original'].includes(variant) ? variant : undefined
-  const renderer = ['gpu','canvas'].includes(variant) ? variant : undefined
+  const renderer = ['gpu','canvas','auto'].includes(variant) ? variant : undefined
   const scene = ['paused','gallery'].includes(name) ? 'aurora' : name
   const page = await browser.newPage({viewport:{width,height},deviceScaleFactor,colorScheme:'dark'})
   const errors = []
@@ -127,19 +139,22 @@ async function run(browser, system, size, name, variant) {
       await client.send('Tracing.start',{categories:'-*,viz,devtools.timeline',transferMode:'ReportEvents'})
     }
     const gpu=(await system.send('SystemInfo.getProcessInfo')).processInfo.find(p=>p.type==='GPU')?.id
-    const before=gpuStats(gpu)
+    const before=gpuStats(gpu), power=energy()
     const first = await state(), start = await cpu(), t = await metrics()
     await sleep(Number(process.env.SAMPLE_MS || 2400))
     const last = await metrics(), end = await cpu(), second = await state()
     const dt = last.Timestamp - t.Timestamp
-    const after=gpuStats(gpu)
+    const after=gpuStats(gpu), powerEnd=energy()
+    data.powerState=power.battery || 'unknown'
+    if(powerEnd.packageUJ>power.packageUJ) data.packageW=num((powerEnd.packageUJ-power.packageUJ)/1e6/dt)
+    if(powerEnd.batteryUWh<power.batteryUWh && dt>=30) data.systemW=num((power.batteryUWh-powerEnd.batteryUWh)*.0036/dt)
     if (tracing) {
       const done=new Promise(resolve=>client.once('Tracing.tracingComplete',resolve))
       await client.send('Tracing.end')
       await done
       data.output=outputStats(times)
       data.paints=paints
-      if (scene==='aurora' && name!=='paused' && variant!=='static') {
+      if (name!=='paused' && variant!=='static') {
         assert(data.output.fps,'Missing compositor events')
         if (process.env.MIN_FPS) assert(data.output.fps>=Number(process.env.MIN_FPS),JSON.stringify(data))
         if (process.env.MAX_LONG_GAPS) assert(data.output.longGaps<=Number(process.env.MAX_LONG_GAPS),JSON.stringify(data))
@@ -160,7 +175,7 @@ async function run(browser, system, size, name, variant) {
     if(gpu && end[gpu]!=null) data.gpuProcessCPU=num(100*(end[gpu]-start[gpu])/dt)
     data.renderer=second.renderer
     data.callbacksPerSec=num((second.ticks-first.ticks)/dt)
-    if(renderer && scene==='aurora') assert.equal(second.renderer,renderer)
+    if(renderer && renderer!=='auto' && ['aurora','winter','sunset','orbit'].includes(scene)) assert.equal(second.renderer,renderer)
     assert(first.focus && second.focus)
     const changed = first.draws !== second.draws || first.at !== second.at
     assert.equal(changed,name!=='paused' && variant!=='static',JSON.stringify({first,second,data}))
