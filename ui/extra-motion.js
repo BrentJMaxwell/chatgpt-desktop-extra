@@ -116,7 +116,7 @@ export function motion(stage, preview, draw) {
     function show(id, mode, world, active) {
       if (world) {
         key = null
-        showWorld(view,shadow,world,active)
+        showWorld(view,shadow,world,active,()=>paint(view,elapsed))
         return
       }
       if (view.world) {

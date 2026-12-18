@@ -105,8 +105,20 @@ async function run(browser, system, size, name, variant) {
     environments:process.env.WORLD_SETTINGS ? {[scene]:JSON.parse(process.env.WORLD_SETTINGS)} : {}})
   await page.goto('http://test.local/')
   await page.waitForFunction(()=>window.stage?.firstElementChild, null,{timeout:5000})
+  if(process.env.LOCAL_MODEL==='1'){
+    const {glb}=await require('./sample-scene.cjs').example()
+    await page.click('#extra-toggle')
+    await page.click('#extra-panel [data-local]')
+    await page.waitForSelector('#extra-local [data-import]:enabled')
+    await page.setInputFiles('#extra-local [type=file]',{name:'Example.glb',mimeType:'model/gltf-binary',buffer:glb})
+    await page.click('#extra-local [data-add]')
+    await page.waitForSelector('#extra-local [data-use]')
+    await page.click('#extra-panel footer [data-close]')
+    await page.waitForFunction(()=>stage.querySelector('canvas[data-model=local]'),null,{timeout:5000})
+  }
   await sleep(Number(process.env.WARMUP || 1500))
   const data = {size,name,variant}
+  if(process.env.LOCAL_MODEL==='1')data.model='brass-orrery.glb'
   if (name==='gallery') {
     Object.assign(data,await page.evaluate(async()=>{
       const wait=ms=>new Promise(r=>setTimeout(r,ms))
@@ -131,7 +143,7 @@ async function run(browser, system, size, name, variant) {
     const state = () => page.evaluate(()=>{
       const canvas=stage.querySelector('canvas')
       const a=stage.getAnimations()[0]
-      return {ticks,renderer:canvas?.dataset.renderer,width:canvas?.width,height:canvas?.height,draws,at:a?.currentTime,focus:document.hasFocus()}
+      return {ticks,renderer:canvas?.dataset.renderer,model:canvas?.dataset.model,width:canvas?.width,height:canvas?.height,draws,at:a?.currentTime,focus:document.hasFocus()}
     })
     const tracing=process.env.TRACE!=='0'
     const times=[]
@@ -181,6 +193,7 @@ async function run(browser, system, size, name, variant) {
     if(resident) data.residentMiB=num(resident/1024)
     if(gpu && end[gpu]!=null) data.gpuProcessCPU=num(100*(end[gpu]-start[gpu])/dt)
     data.renderer=second.renderer
+    if(process.env.LOCAL_MODEL==='1')assert.equal(second.model,'local')
     if(process.env.EXPECT_WORLD==='1'){
       assert.equal(second.renderer,'world')
       const native=variant!=='balanced' && variant!=='efficiency'

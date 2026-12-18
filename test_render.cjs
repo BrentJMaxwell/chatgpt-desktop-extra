@@ -95,13 +95,22 @@ async function test(browser) {
   await page.locator('[data-scene=cde-snow-pines]').click()
   assert(await page.locator('[name=pacing]').isHidden())
   await page.keyboard.press('Escape')
-  await page.waitForFunction(()=>stage.getAnimations().length>0)
+  // The SVG can exist while paused behind the preview. Wait for the close
+  // handler and the native animation to start before sampling its timeline.
+  await page.waitForFunction(()=>{
+    const first=stage.getAnimations()[0]
+    return !document.querySelector('[data-scene]') && first?.playState==='running' && !first.pending
+  })
+  await page.evaluate(()=>{window.snowTimeline=stage.getAnimations()[0]})
   const time=()=>page.evaluate(()=>stage.getAnimations()[0].currentTime)
   const t=await time()
   await page.waitForTimeout(200)
+  const beforeResize=await time()
+  assert(beforeResize>t,'Snow Pines did not resume after closing the gallery')
   await page.setViewportSize({width:1152,height:700})
   await page.waitForTimeout(130)
-  assert(await time()>t)
+  assert(await page.evaluate(()=>stage.getAnimations()[0]===snowTimeline),'Resize restarted the Snow Pines timeline')
+  assert(await time()>beforeResize,'Snow Pines did not advance across the resize')
   await page.emulateMedia({reducedMotion:'reduce'})
   await page.waitForTimeout(160)
   const frozen=await time()

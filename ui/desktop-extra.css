@@ -163,6 +163,61 @@
 #extra-panel .extra-choice [aria-controls] { padding: 5px 9px; font-size: 12px; margin-left: auto }
 #extra-panel .extra-choice [aria-expanded=true] { color: var(--extra-accent); border-color: currentColor }
 #extra-panel #extra-environment:not([hidden]) ~ * { display: none }
+#extra-panel #extra-local:not([hidden]) ~ * { display: none }
+#extra-panel .extra-preview strong {
+  min-width: 0; overflow-wrap: anywhere; display: -webkit-box;
+  -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+}
+#extra-panel [data-local-note]:not([hidden]) {
+  display: flex; align-items: center; gap: 7px; border-radius: 9px;
+  padding: 10px; margin-top: 8px; background: #ffd58410; font-size: 12px;
+}
+#extra-panel [data-local-note] button { flex: none; padding: 5px 8px }
+#extra-local { padding: 5px 9px; overflow: auto; overscroll-behavior: contain; scrollbar-width: thin }
+#extra-panel #extra-local header { margin-bottom: 10px }
+#extra-panel #extra-local h3 { margin: 0; font-size: 16px }
+#extra-panel #extra-local h4 { margin: 0; font-size: 14px; font-weight: 580 }
+#extra-local p { font-size: 13px; color: #b4bbcf; margin: 11px 0; line-height: 1.5; overflow-wrap: anywhere }
+#extra-local .local-actions, #extra-local .local-heading {
+  display: flex; align-items: center; flex-wrap: wrap; gap: 7px;
+}
+#extra-local .local-heading { margin: 14px 0 6px; justify-content: space-between }
+#extra-panel #extra-local button { font-size: 12px; padding: 7px 11px; white-space: nowrap }
+#extra-panel #extra-local header button { padding: 0; font-size: 19px }
+#extra-panel #extra-local :is([data-import],[data-add]) { color: #161924; background: #ecf0fc; font-weight: 600 }
+#extra-panel #extra-local [data-remove] { color: #ffe8dd; background: #a73838 }
+#extra-panel #extra-local [data-feedback] {
+  padding: 9px 12px; margin: 6px 0 10px; font-size: 13px; line-height: 1.5;
+  border: 1px solid #83d3cb55; color: #c9f5eb; background: #74ffdb09; border-radius: 9px; overflow-wrap: anywhere;
+}
+#extra-panel #extra-local [data-feedback].is-error { color: #ffe0bc; border-color: #eabe8066; background: #ffaa4409 }
+#extra-local details { font-size: 13px; padding: 10px; border: 1px solid #fff2; border-radius: 10px }
+#extra-local summary { cursor: pointer; font-weight: 550; list-style: disclosure-closed inside }
+#extra-local details[open] summary { margin-bottom: 6px; list-style: disclosure-open inside }
+#extra-local ul { list-style: none; margin: 0; padding: 0 }
+#extra-local li { display: flex; gap: 6px; align-items: center; padding: 5px 0; border-top: 1px solid #ffffff12 }
+#extra-panel #extra-local [data-use] { flex: 1; min-width: 0; text-align: left; white-space: normal; overflow-wrap: anywhere }
+#extra-local [data-use] b { display: block; font-weight: 550; font-size: 13px }
+#extra-local [data-use] span { color: #bac3d7; font-size: 12px }
+#extra-panel #extra-local [data-delete] { padding: 3px 9px; font-size: 17px }
+#extra-panel #extra-local [type=text] {
+  flex: 1; min-width: 0; height: 32px; background: #202535; border-radius: 9px;
+  color: #fff; border: 1px solid #ffffff23; padding: 0 8px; cursor: text;
+}
+#extra-local [data-edit] .local-actions, #extra-local [data-confirm] .local-actions {
+  justify-content: end; margin-top: 12px;
+}
+@media (max-width: 760px) {
+  #extra-panel .extra-library:has(#extra-local:not([hidden])) { height: auto; contain: none }
+  #extra-panel .extra-layout:has(#extra-local:not([hidden])) .extra-settings > label { display: none }
+  #extra-panel #extra-local { padding: 3px }
+}
+@media (max-width: 510px) {
+  #extra-panel footer { display: grid; grid-template-columns: 1fr 1fr; gap: 6px }
+  #extra-panel footer span:empty { display: none }
+  #extra-panel footer span:not(:empty) { grid-column: 1 / -1 }
+  #extra-panel footer button[data-close] { width: 100% }
+}
 #extra-environment { overflow: auto; padding: 5px 10px }
 #extra-panel #extra-environment header { margin-bottom: 8px }
 #extra-panel #extra-environment h3 { font-size: 16px; margin: 0 }
