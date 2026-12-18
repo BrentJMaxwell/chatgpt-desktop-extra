@@ -6,3 +6,4 @@ See the [release list](https://build.maxwell.cloud/brent/chatgpt-desktop-extra/r
 | Plan | Status |
 | --- | --- |
 | [Graphics and local scenes](repository/graphics/001-environments.md) | Done |
+| [Check signed ChatGPT before merging](repository/checks/001-main-compatibility.md) | Done |
