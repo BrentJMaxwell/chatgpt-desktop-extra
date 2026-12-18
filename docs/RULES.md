@@ -11,8 +11,7 @@ snake_case in Python, lower-case hyphenated names for webview modules and
 ## Keep files readable
 
 Consider splitting source at 250 lines. The check caps Python, JavaScript and CSS
-at 400 lines, Markdown at 200 and the root agent guide at 40. The existing
-gallery has a temporary 406-line ceiling. Remove it when drawing moves out.
+at 400 lines, Markdown at 200 and the root agent guide at 40.
 Generated artwork and vendored bundles are exempt. Keep their source and
 licence instructions in [the credits](../THIRD_PARTY.md).
 

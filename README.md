@@ -79,6 +79,8 @@ For the four original backgrounds, **Quality motion** changes how often Extra dr
 - **Smooth** draws every second frame of that schedule. On a 60 Hz display it draws 30 frames per second.
 - **Original** keeps the 0.4.1 timing. It waits at least 40 milliseconds between frames, giving 20 frames per second at 60 Hz.
 
+For **Northern Lights** in **Quality**, the default **GPU shader** uses WebGL2 to reduce CPU use. It can use more graphics memory. Choose **Canvas** for the original rendering, including its exact star and ridge edges. Extra switches to Canvas automatically if it cannot start the shader or loses the graphics context.
+
 Motion pauses when the window loses focus or becomes hidden. Extra respects reduced motion. Only the preview moves while the gallery is open.
 
 **Models.** In Codex, click the model in the composer and then its name to open the full list. Search by ID or filter by provider prefix. Star a model and choose **★ Saved** to find it again. The app still controls model availability and billing. Screenshots show an offline test catalogue.

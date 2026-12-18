@@ -16,4 +16,8 @@ safe to share. Test the on-screen recovery path in a temporary profile.
 - Gallery preferences and favourites belong to the webview profile. Keep existing identifiers stable.
   Treat stored values as untrusted. Support missing settings and unavailable storage.
 
+## Background controls
+
+- Keep the Canvas option and automatic fallback available when WebGL2 fails.
+
 See the [security guide](../SECURITY.md) before sharing diagnostics.
