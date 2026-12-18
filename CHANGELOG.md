@@ -1,5 +1,7 @@
 # Changelog
 
+**Unreleased** · Pull requests into `main` must pass the signed ChatGPT compatibility check alongside the Arch build.
+
 ## 0.6.0 · 18 December 2026
 
 - Keep one full-resolution frame behind the 3D preview, including the active lighting and local model. Use the packaged still if capture fails.

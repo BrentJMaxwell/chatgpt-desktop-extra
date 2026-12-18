@@ -1,5 +1,7 @@
 name: "Auto: Check OpenAI desktop compatibility"
 on:
+  pull_request:
+    branches: [main]
   schedule:
     - cron: '17 19 * * *'
   push:
