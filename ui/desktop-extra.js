@@ -1,4 +1,6 @@
-import { themes, animated } from './extra-scenes.js'
+import { themes, animated, worlds } from './extra-scenes.js'
+import { conditions } from './extra-conditions.js'
+import { environmentPanel } from './extra-controls.js'
 import { draw } from './extra-draw.js'
 import { motion } from './extra-motion.js'
 
@@ -15,6 +17,7 @@ function startExtras() {
   const reduced = window.matchMedia('(prefers-reduced-motion: reduce)')
   const defaults = { profile: 'quality', pacing: 'sync', renderer: 'auto', scene: 'aurora', background: '', strength: 30, motion: !reduced.matches, speed: 1, blur: 10 }
   let prefs = { ...defaults }
+  let environments = {}
   try {
     const saved = JSON.parse(localStorage.getItem(key))
     if (saved && Object.hasOwn(themes, saved.scene)) {
@@ -27,6 +30,9 @@ function startExtras() {
       if (prefs.scene === 'off' || !Object.hasOwn(themes, prefs.background)) prefs.background = ''
       if (/^#[0-9a-f]{6}$/i.test(saved.accent)) prefs.accent = saved.accent
       if (reduced.matches) prefs.motion = false
+      for (const id of Object.keys(worlds)) {
+        if (saved.environments?.[id]) environments[id] = conditions(id,saved.environments[id])
+      }
     }
   } catch { /* Use the default theme if local storage is unavailable. */ }
 
@@ -113,6 +119,10 @@ function startExtras() {
   const metrics = find('#extra-metrics')
   const diagnostics = find('[data-diagnostics]')
   const expand = find('[data-expand]')
+  const controls = environmentPanel(panel,(id,settings)=>{
+    environments[id] = settings
+    apply()
+  })
   function fullPreview(enabled) {
     panel.classList.toggle('extra-wide', enabled)
     expand.setAttribute('aria-expanded', enabled)
@@ -255,7 +265,9 @@ function startExtras() {
     const scene = prefs.background || prefs.scene
     const palette = [themes[scene].name, ...themes[scene][mode()]]
     palette[1] = prefs.accent || palette[1]
-    render({ scene, mode: mode(), palette, speed: prefs.speed, profile: prefs.profile, pacing: prefs.pacing, renderer: prefs.renderer,
+    const environment = Object.hasOwn(worlds,scene) ? environments[scene] ?? conditions(scene) : undefined
+    controls.update(environment && scene,environment,prefs.profile==='static'||prefs.renderer==='canvas',!metrics.hidden)
+    render({ scene, environment, mode: mode(), palette, speed: prefs.speed, profile: prefs.profile, pacing: prefs.pacing, renderer: prefs.renderer,
       play: prefs.motion && prefs.profile !== 'static' && !reduced.matches, open: panel.open,
       metrics: panel.open && !metrics.hidden ? metrics : null })
   }
@@ -304,7 +316,7 @@ function startExtras() {
     }
     if (savePrefs) {
       try {
-        localStorage.setItem(key, JSON.stringify(prefs))
+        localStorage.setItem(key, JSON.stringify({ ...prefs, environments }))
         status.textContent = 'Saved locally'
       } catch { status.textContent = 'Session only' }
     }
@@ -323,9 +335,9 @@ function startExtras() {
     if (panel.open) { clearGallery(); browse() }
     apply(false)
   }).observe(root, { attributes: true, attributeFilter: ['data-theme'] })
-  panel.onclose = () => { fullPreview(false); clearGallery(); measure(false) }
+  panel.onclose = () => { fullPreview(false); controls.close(); clearGallery(); measure(false) }
   for (const button of panel.querySelectorAll('[data-close]')) button.onclick = () => panel.close()
-  panel.querySelector('[data-reset]').onclick = () => { prefs = { ...defaults }; apply() }
+  panel.querySelector('[data-reset]').onclick = () => { prefs = { ...defaults }; environments = {}; apply() }
   play.onclick = () => { prefs.motion = !prefs.motion; apply() }
   colour.oninput = () => { prefs.accent = colour.value; apply() }
   for (const range of ranges) {

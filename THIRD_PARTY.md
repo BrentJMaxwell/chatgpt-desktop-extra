@@ -27,7 +27,7 @@ The tools and extracted sources stay in a temporary directory.
   test "$(openssl dgst -sha512 -binary three-0.187.0.tgz | openssl base64 -A)" = "$expected"
   tar -xf three-0.187.0.tgz
   ln -s ../package node_modules/three
-  node_modules/.bin/esbuild tools/three-entry.mjs --bundle --format=esm --target=es2022 --minify --outfile=extra-three.js
+  node_modules/.bin/esbuild tools/three-entry.mjs --bundle --format=esm --target=es2022 --supported:template-literal=false --minify --outfile=extra-three.js
   cmp extra-three.js "$root/ui/extra-three.js"
 )
 ```

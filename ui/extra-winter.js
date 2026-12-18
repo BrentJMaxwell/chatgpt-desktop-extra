@@ -100,7 +100,7 @@ export function winter(w){
   trees.push([-4.,-.08,.48,6.1],[-4.1,-.11,-.69,4.2],[5.82,-.1,1.2,6.57])
   grove(w,trees,true)
   cabin(w)
-  sparks(w,2430,273,`
+  const flakes=sparks(w,2430,273,`
     float depth=1.-seed.z;
     p=vec3((seed.x-.5)*24.+.32*sin(t*.98+seed.z*86.),
       fract(seed.y-t*(.033+.058*fract(seed.z*424.)))*11.,9.43-23.*depth);
@@ -108,4 +108,5 @@ export function winter(w){
     tint=vec4(.74,.85,1.,.83-depth*.51);
     tint.a*=smoothstep(.1,1.,9.65-p.z)*smoothstep(0.,.12,p.y);
   `,'gl_FragColor=tint*vec4(1.,1.,1.,1.-smoothstep(.08,.93,r));')
+  w.snow=[flakes]
 }

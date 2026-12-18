@@ -2,11 +2,11 @@
 const geometry = new WeakMap()
 const sizes = new WeakMap()
 
-export function draw(canvas, scene, [, accent, base, glow], time, profile = 'quality', size, shader) {
+export function draw(canvas, scene, [, accent, base, glow], time, profile = 'quality', size, shader, environment) {
   // ResizeObserver and the scale watcher invalidate these physical measurements.
   const box = sizes.get(canvas)
   if (shader && box && box.size === size && box.scale === devicePixelRatio && box.profile === profile)
-    return shader(time, box.width, box.height, accent, base, glow)
+    return shader(time, box.width, box.height, accent, base, glow, environment)
   const rect = canvas.getBoundingClientRect()
   if (!rect.width || !rect.height) return
   // Some Chromium surfaces report a logical box even at fractional scale.
@@ -28,7 +28,7 @@ export function draw(canvas, scene, [, accent, base, glow], time, profile = 'qua
   }
   if (shader) {
     if (size) sizes.set(canvas, {width, height, scale:devicePixelRatio, size, profile})
-    return shader(time, width, height, accent, base, glow)
+    return shader(time, width, height, accent, base, glow, environment)
   }
   const ctx = canvas.getContext('2d', {alpha: false})
   if (!ctx) return
