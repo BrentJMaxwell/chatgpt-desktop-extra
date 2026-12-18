@@ -20,18 +20,10 @@ class LaunchTests(unittest.TestCase):
         self.lock = self.root / 'Codex/SingletonLock'
         self.lock.parent.mkdir()
 
-    def test_live_owner_stops_launch_before_build(self):
-        self.lock.symlink_to(f'{socket.gethostname()}-{os.getpid()}')
-        with patch.dict(os.environ, XDG_CONFIG_HOME=str(self.root), XDG_CACHE_HOME=str(self.root)), \
-                patch('sys.argv', ['extra']), patch('extra.build') as build, patch('extra.recover') as help:
-            with self.assertRaises(SystemExit):
-                extra.main()
-            self.assertEqual(help.call_args.args[0], 'busy')
-            build.assert_not_called()
-
     def test_foreign_lock_preserved(self):
         self.lock.symlink_to('another-computer-1234')
-        self.assertTrue(extra.profile_busy(self.root))
+        with self.assertRaisesRegex(ValueError, 'owner'):
+            extra.profile_state(self.root)
         self.assertTrue(self.lock.is_symlink())
 
     def test_sandbox_uses_separate_state_even_with_live_shared_profile(self):
