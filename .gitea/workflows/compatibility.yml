@@ -23,4 +23,6 @@ jobs:
         run: |
           cp -a . /home/tester/source
           cd /home/tester/source
+          mkdir dist
+          chown tester:tester dist
           runuser -u tester -- ./tools/check-upstream
