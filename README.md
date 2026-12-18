@@ -79,9 +79,9 @@ For the four original backgrounds, **Quality motion** changes how often Extra dr
 - **Smooth** draws every second frame of that schedule. On a 60 Hz display it draws 30 frames per second.
 - **Original** keeps the 0.4.1 timing. It waits at least 40 milliseconds between frames, giving 20 frames per second at 60 Hz.
 
-For **Northern Lights** in **Quality**, the default **GPU shader** uses WebGL2 to reduce CPU use. It can use more graphics memory. Choose **Canvas** for the original rendering, including its exact star and ridge edges. Extra switches to Canvas automatically if it cannot start the shader or loses the graphics context.
+For the four originals in **Quality**, the **Automatic** engine uses WebGL2 when available. If the browser reports less than 4 GB of device memory, Extra keeps First snow, Afterglow and Deep orbit on Canvas to limit graphics memory use. **Prefer GPU** overrides that choice. **Compatibility** uses the original Canvas artwork, including its exact star and ridge edges. Extra switches to Canvas automatically if the graphics context fails. Vector scenes keep their browser animation.
 
-Motion pauses when the window loses focus or becomes hidden. Extra respects reduced motion. Only the preview moves while the gallery is open.
+Motion pauses when the window loses focus or becomes hidden. Extra respects reduced motion. Only the preview moves while browsing. Open **Diagnostics** to pause the preview and measure the full background. Check the active renderer, physical resolution, graphics device, frame intervals and browser refresh. These rates measure frame requests. For native vector animations Extra reports the SVG timeline instead of estimating frame delivery.
 
 **Models.** In Codex, click the model in the composer and then its name to open the full list. Search by ID or filter by provider prefix. Star a model and choose **★ Saved** to find it again. The app still controls model availability and billing. Screenshots show an offline test catalogue.
 

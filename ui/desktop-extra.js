@@ -13,7 +13,7 @@ function startExtras() {
 
   const key = 'desktop-extra.appearance.v1'
   const reduced = window.matchMedia('(prefers-reduced-motion: reduce)')
-  const defaults = { profile: 'quality', pacing: 'sync', renderer: 'gpu', scene: 'aurora', background: '', strength: 30, motion: !reduced.matches, speed: 1, blur: 10 }
+  const defaults = { profile: 'quality', pacing: 'sync', renderer: 'auto', scene: 'aurora', background: '', strength: 30, motion: !reduced.matches, speed: 1, blur: 10 }
   let prefs = { ...defaults }
   try {
     const saved = JSON.parse(localStorage.getItem(key))
@@ -23,7 +23,7 @@ function startExtras() {
       }
       if (!['quality','balanced','efficiency','static'].includes(prefs.profile)) prefs.profile = 'quality'
       if (!['sync','smooth','original'].includes(prefs.pacing)) prefs.pacing = defaults.pacing
-      if (!['gpu','canvas'].includes(prefs.renderer)) prefs.renderer = defaults.renderer
+      if (!['auto','gpu','canvas'].includes(prefs.renderer)) prefs.renderer = defaults.renderer
       if (prefs.scene === 'off' || !Object.hasOwn(themes, prefs.background)) prefs.background = ''
       if (/^#[0-9a-f]{6}$/i.test(saved.accent)) prefs.accent = saved.accent
       if (reduced.matches) prefs.motion = false
@@ -60,8 +60,9 @@ function startExtras() {
           <option value="smooth">Smooth</option>
           <option value="original">Original</option>
         </select></label>
-        <label>Northern Lights <select name="renderer">
-          <option value="canvas">Canvas</option><option value="gpu">GPU shader</option>
+        <label>Engine <select name="renderer">
+          <option value="auto">Automatic</option><option value="gpu">Prefer GPU</option>
+          <option value="canvas">Compatibility</option>
         </select></label>
         <label>Background <select name="background"><option value="">Theme default</option><option value="off">None</option></select></label>
         <label>Accent colour <input type="color" aria-label="Accent colour"></label>
@@ -70,6 +71,19 @@ function startExtras() {
         <label>Glass blur <input type="range" name="blur" min="0" max="24"><output></output></label>
       </div>
       <div class="extra-library">
+        <section id="extra-metrics" hidden aria-label="Rendering diagnostics">
+          <h3>Background diagnostics</h3>
+          <dl>
+            <dt>Renderer</dt><dd data-backend></dd>
+            <dt>Resolution</dt><dd data-size></dd>
+            <dt>Frame rate</dt><dd data-rate></dd>
+            <dt>Frame time</dt><dd data-interval></dd>
+            <dt>Browser refresh</dt><dd data-refresh></dd>
+            <dt>Graphics</dt><dd data-device></dd>
+            <dt>State</dt><dd data-health></dd>
+          </dl>
+          <p>The preview pauses while you measure the full background. Rates count draw requests. Late frames exceed 1.5 target intervals.</p>
+        </section>
         <div class="extra-search">
           <input type="search" placeholder="Find a theme" aria-label="Find a theme">
           <select aria-label="Collection">
@@ -84,13 +98,25 @@ function startExtras() {
         <small aria-live="polite"></small>
       </div>
     </div>
-    <footer><button data-reset>Reset</button><span role="status"></span><button data-close>Done</button></footer>`
+    <footer><button data-reset>Reset</button>
+      <button data-diagnostics aria-expanded="false" aria-controls="extra-metrics">Diagnostics</button>
+      <span role="status"></span><button data-close>Done</button></footer>`
   document.body.append(stage, launch, panel)
   const find = selector => panel.querySelector(selector)
   const colour = find('[type=color]')
   const ranges = panel.querySelectorAll('[type=range]')
   const play = find('[data-motion]')
   const status = find('[role=status]')
+  const metrics = find('#extra-metrics')
+  const diagnostics = find('[data-diagnostics]')
+  function measure(enabled) {
+    metrics.hidden = !enabled
+    diagnostics.setAttribute('aria-expanded', enabled)
+    diagnostics.textContent = enabled ? 'Show themes' : 'Diagnostics'
+    refresh()
+    if (panel.open && enabled) metrics.scrollIntoView({ block: 'nearest' })
+  }
+  diagnostics.onclick = () => measure(metrics.hidden)
   const root = document.documentElement
   const gallery = find('.extra-scenes')
   const search = find('[type=search]')
@@ -210,7 +236,8 @@ function startExtras() {
     const palette = [themes[scene].name, ...themes[scene][mode()]]
     palette[1] = prefs.accent || palette[1]
     render({ scene, mode: mode(), palette, speed: prefs.speed, profile: prefs.profile, pacing: prefs.pacing, renderer: prefs.renderer,
-      play: prefs.motion && prefs.profile !== 'static' && !reduced.matches, open: panel.open })
+      play: prefs.motion && prefs.profile !== 'static' && !reduced.matches, open: panel.open,
+      metrics: panel.open && !metrics.hidden ? metrics : null })
   }
   let selected
   function apply(savePrefs = true) {
@@ -231,7 +258,8 @@ function startExtras() {
     profile.value = prefs.profile
     pacing.value = prefs.pacing
     renderer.value = prefs.renderer
-    renderer.parentElement.hidden = prefs.profile !== 'quality' || (prefs.background || prefs.scene) !== 'aurora'
+    renderer.parentElement.hidden = prefs.profile !== 'quality' || !moving ||
+      themes[prefs.background || prefs.scene].category !== 'original'
     pacing.parentElement.hidden = prefs.profile !== 'quality' || !moving ||
       themes[prefs.background || prefs.scene].category !== 'original'
     if (selected !== prefs.scene) {
@@ -272,7 +300,7 @@ function startExtras() {
     if (panel.open) { clearGallery(); browse() }
     apply(false)
   }).observe(root, { attributes: true, attributeFilter: ['data-theme'] })
-  panel.onclose = () => { clearGallery(); refresh() }
+  panel.onclose = () => { clearGallery(); measure(false) }
   for (const button of panel.querySelectorAll('[data-close]')) button.onclick = () => panel.close()
   panel.querySelector('[data-reset]').onclick = () => { prefs = { ...defaults }; apply() }
   play.onclick = () => { prefs.motion = !prefs.motion; apply() }

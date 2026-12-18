@@ -1,5 +1,5 @@
 pkgname=chatgpt-desktop-extra
-pkgver=0.4.3
+pkgver=0.4.4
 pkgrel=1
 url='https://build.maxwell.cloud/brent/chatgpt-desktop-extra'
 license=('MIT' 'Apache-2.0')

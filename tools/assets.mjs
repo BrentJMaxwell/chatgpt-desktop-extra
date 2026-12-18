@@ -4,7 +4,7 @@ import { join } from 'node:path'
 import { library, artwork } from '../ui/extra-library.js'
 const dest = process.argv[2]
 mkdirSync(dest, { recursive: true })
-for (const file of ['desktop-extra.js','desktop-extra.css','extra-scenes.js','extra-motion.js','extra-aurora.js','extra-draw.js','models.js']) {
+for (const file of ['desktop-extra.js','desktop-extra.css','extra-scenes.js','extra-motion.js','extra-aurora.js','extra-gpu.js','extra-metrics.js','extra-draw.js','models.js']) {
   copyFileSync(new URL('../ui/' + file, import.meta.url), join(dest, file))
 }
 for (const [id, theme] of Object.entries(library)) {

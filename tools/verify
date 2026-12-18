@@ -13,7 +13,7 @@ desktop-file-validate ./*.desktop
 node test_themes.cjs
 node test_render.cjs
 if [[ ${EXTRA_GPU:-} == 1 ]]; then
-  SCENES=aurora VARIANTS=gpu SIZES=laptop,external TRIALS=1 SAMPLE_MS=4000 LONG_CHAT=1 \
+  SCENES=aurora,winter,sunset,orbit VARIANTS=gpu SIZES=laptop,external TRIALS=1 SAMPLE_MS=4000 LONG_CHAT=1 \
     TRACE=1 MIN_FPS=59 MAX_LONG_GAPS=2 node tools/benchmark.cjs dist dist
 fi
 makepkg --nodeps --clean --force --noconfirm
