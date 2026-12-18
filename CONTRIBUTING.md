@@ -6,11 +6,11 @@ A small reproduction is particularly helpful after a ChatGPT update. If the prob
 
 Start a short-lived branch from `development` and send your pull request back there. The public `main` branch is for stable snapshots. Keep each pull request focused on one problem and include a before and after screenshot for a visual change. Use a disposable profile and check every image for private information.
 
-Run these checks from the repository root with Python 3 and a current Node.js installation.
+Run these checks from the repository root with Python 3, Node.js and the Arch `acorn` package.
 
 ```sh
 python -m unittest -v
-node --test test_models.cjs
+NODE_PATH=/usr/lib/node_modules node --test test_models.cjs test_picker.cjs
 node --check ui/desktop-extra.js
 node --check ui/extra-scenes.js
 node --check ui/extra-library.js
@@ -76,7 +76,8 @@ The timer runs between 06:17 and 06:27 local time. Stop future checks with `syst
 
 ## Where to look
 
-- [extra.py](extra.py) prepares the cache, checks profile locks and patches version-specific menu hooks. Keep compatibility checks strict and leave system files alone.
+- [extra.py](extra.py) prepares the cache and checks profile locks. [recovery.py](recovery.py) handles startup guidance.
+- [picker.cjs](picker.cjs) parses the desktop JavaScript and requires one matching menu, filter and row. Preserve native selection handlers. If the structure changes, leave the menu untouched and mark the copy as themes only. The upstream check must still fail until the full integration works.
 - [desktop-extra.js](ui/desktop-extra.js) owns the picker and preferences. [extra-scenes.js](ui/extra-scenes.js) handles artwork and playback.
 - [models.js](ui/models.js) extends the native picker. Preserve disabled rows, selection handlers and provider IDs.
 - [Theme credits](THIRD_PARTY.md) explain the generated library. Review the source and attribution before importing new artwork.

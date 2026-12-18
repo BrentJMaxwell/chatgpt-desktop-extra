@@ -31,7 +31,13 @@ else
     fetch "x86_64/$file" desktop.pkg
 fi
 echo "$hash  desktop.pkg" | sha256sum -c -
-field PGPSIG | base64 -d > desktop.sig
+if [[ -n $(field PGPSIG) ]]; then
+    field PGPSIG | base64 -d > desktop.sig
+elif [[ -r /var/cache/pacman/pkg/$file.sig ]]; then
+    cp "/var/cache/pacman/pkg/$file.sig" desktop.sig
+else
+    fetch "x86_64/$file.sig" desktop.sig
+fi
 gpgv --keyring "$work/signing.gpg" desktop.sig desktop.pkg
 bsdtar -xf desktop.pkg usr/lib/chatgpt
 PYTHONPATH="$root" python -B - <<'PY'
@@ -46,8 +52,8 @@ subprocess.run(["asar", "extract", archive, "check"], check=True)
 web = Path("check/webview")
 if (web / "index.html").read_text().count(extra.TAG) != 1:
     raise SystemExit("Missing gallery after repack")
-chunks = [p for p in (web / "assets/async").glob("*.js")
-          if b"const extras=useDesktopExtras(" in p.read_bytes()]
+chunks = [p for p in (web / "assets").rglob("*.js")
+          if b"desktopPickerExtras=useDesktopExtras(" in p.read_bytes()]
 if len(chunks) != 1:
     raise SystemExit("Missing or duplicate model extension after repack")
 subprocess.run(["node", "--input-type=module", "--check"], input=chunks[0].read_bytes(), check=True)

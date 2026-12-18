@@ -11,10 +11,12 @@ import subprocess
 import socket
 import sys
 import tempfile
+from recovery import HELP, classify
 
 SOURCE = Path("/usr/lib/chatgpt")
 ASSETS = Path(__file__).resolve().parent / "ui"
-MARKER = 'let tL=w,tM=tx?.filter(er,tb)??er,tw='
+PICKER = ASSETS.parent / "picker.cjs"
+VERSION = "0.3.0"
 TAG = '<script type="module" src="/assets/desktop-extra.js"></script>'
 
 
@@ -22,41 +24,29 @@ def patch(webview):
     index = webview / "index.html"
     html = index.read_text()
     if html.count("</body>") != 1 or TAG in html or 'id="root"' not in html:
-        raise ValueError("Unknown desktop layout")
+        raise ValueError("layout")
     assets = webview / "assets"
-    matches = []
-    for chunk in (assets / "async").glob("*.js"):
-        if MARKER.encode() in chunk.read_bytes():
-            matches.append(chunk)
-    if len(matches) != 1 or matches[0].read_text().count(MARKER) != 1:
-        raise ValueError("Model menu changed")
-    chunk = matches[0]
-    source = chunk.read_text()
-    # Keep the app's native menu items, shortcuts, disabled states and selection handlers.
-    anchors = {
-        MARKER: 'const extras=useDesktopExtras(a,tx?.filter(er,tb)??er,th);let tL=w,tM=extras.list,tw=',
-        '"data-model-picker-list":!0,ref:tg,children:[el,tM.beforeModels':
-            '"data-model-picker-list":!0,ref:tg,children:[extras.controls,el,tM.beforeModels',
-        'function t_(e){return(0,l.jsx)(c.m.Item,{"aria-checked":e.selected':
-            'function t_(e){return extras.row(e,(0,l.jsx)(c.m.Item,{"aria-checked":e.selected',
-        'tj("simple")},children:e.label},e.id)}let tI=':
-            'tj("simple")},children:e.label},e.id))}let tI=',
-    }
-    for old, new in anchors.items():
-        if source.count(old) != 1:
-            raise ValueError("Model menu changed. This build needs a compatibility update.")
-        source = source.replace(old, new)
-    chunk.write_text(source + "\n" + (ASSETS / "models.js").read_text())
+    matches = [p for p in assets.rglob("*.js") if b'data-model-picker-list' in p.read_bytes()
+               and b'beforeModels' in p.read_bytes()]
+    compatible = False
+    if len(matches) == 1:
+        node = subprocess.run(["/usr/bin/node", PICKER, matches[0]],
+                              env={**os.environ, "NODE_PATH": "/usr/lib/node_modules"},
+                              stderr=subprocess.PIPE, timeout=45)
+        if node.returncode != 2:
+            node.check_returncode()
+            compatible = True
     for name in ("desktop-extra.js", "desktop-extra.css", "extra-scenes.js", "extra-library.js"):
         shutil.copyfile(ASSETS / name, assets / name)
     index.write_text(html.replace("</body>", TAG + "</body>"))
+    return compatible
 
 
 def revision():
     resources = SOURCE / "resources"
     version = json.loads((resources / "linux-package-metadata.json").read_text())["version"]
     digest = hashlib.sha256(version.encode())
-    for path in (Path(__file__), *sorted(ASSETS.glob("*.*"))):
+    for path in (Path(__file__), PICKER, *sorted(ASSETS.glob("*.*"))):
         digest.update(path.read_bytes())
     for path in (SOURCE / "ChatGPT", resources / "app.asar", resources / "webview.asar",
                  resources / "codex"):
@@ -72,13 +62,15 @@ def build(cache, sandbox):
         with tempfile.TemporaryDirectory(dir=cache) as temp:
             stage = Path(temp) / "desktop"
             tree = Path(temp) / "unpacked"
-            subprocess.run(["cp", "-a", "--reflink=auto", SOURCE, stage], check=True)
+            subprocess.run(["/usr/bin/cp", "-a", "--reflink=auto", SOURCE, stage],
+                           check=True, stderr=subprocess.PIPE, env={**os.environ, "LC_ALL": "C"})
             archive = stage / "resources/webview.asar"
-            subprocess.run(["/usr/bin/asar", "extract", archive, tree], check=True)
-            patch(tree / "webview")
-            subprocess.run(["/usr/bin/asar", "pack", tree, archive], check=True)
+            subprocess.run(["/usr/bin/asar", "extract", archive, tree], check=True, stderr=subprocess.PIPE)
+            if not patch(tree / "webview"):
+                (stage / ".native-picker").touch()
+            subprocess.run(["/usr/bin/asar", "pack", tree, archive], check=True, stderr=subprocess.PIPE)
             if revision() != (version, fingerprint):
-                raise ValueError("Desktop files changed during preparation. Run Extra again.")
+                raise ValueError("changed")
             stage.rename(target)
     name = "sandbox" if sandbox else "shared"
     print(f"ChatGPT Extra {version} ({name})", flush=True)
@@ -89,7 +81,7 @@ def profile_busy(config):
     lock = config / "Codex/SingletonLock"
     if not lock.is_symlink():
         if lock.exists():
-            raise ValueError("Unrecognised desktop profile lock")
+            raise ValueError("lock")
         return False
     host, _, pid = os.readlink(lock).rpartition("-")
     if host != socket.gethostname() or not pid.isdecimal():
@@ -97,11 +89,45 @@ def profile_busy(config):
     return Path("/proc", pid).exists()
 
 
+def recover(code, args):
+    profile = "sandbox" if args.sandbox else "shared"
+    try:
+        version = json.loads((SOURCE / "resources/linux-package-metadata.json").read_text())["version"]
+        if not isinstance(version, str) or not version.replace(".", "").isdigit():
+            version = "unknown"
+    except (OSError, ValueError, KeyError, TypeError):
+        version = "unknown"
+    details = f"Extra {VERSION}  ·  ChatGPT {version}  ·  {profile}  ·  {code}"
+    message = "\n".join((*HELP[code], details))
+    print(message, file=sys.stderr)
+    if args.prepare or not (os.getenv("DISPLAY") or os.getenv("WAYLAND_DISPLAY")):
+        return "close"
+    result = subprocess.run([sys.executable, ASSETS.parent / "recovery.py", code, details, profile])
+    if result.returncode == 22:
+        os.execv(sys.executable, [sys.executable, __file__, "--sandbox"])
+    if result.returncode == 23:
+        os.execv(sys.executable, [sys.executable, __file__, *(["--sandbox"] if args.sandbox else [])])
+    if result.returncode == 24:
+        os.execl("/usr/bin/chatgpt", "/usr/bin/chatgpt")
+    if result.returncode not in (20, 21) and shutil.which("kdialog"):
+        subprocess.run(["kdialog", "--title", "ChatGPT Extra", "--error", message])
+    return "continue" if result.returncode == 21 else "close"
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--sandbox", action="store_true", help="Use a separate desktop and Codex profile")
     parser.add_argument("--prepare", action="store_true", help="Build the copy without starting it")
     args = parser.parse_args()
+    try:
+        launch(args)
+    except Exception as error:
+        recover(classify(error), args)
+        raise SystemExit(1) from None
+
+
+def launch(args):
+    env = os.environ.copy()
     cache = Path(os.getenv("XDG_CACHE_HOME") or Path.home() / ".cache") / "chatgpt-desktop-extra"
     cache.mkdir(parents=True, exist_ok=True, mode=0o700)
     config = Path(os.getenv("XDG_CONFIG_HOME") or Path.home() / ".config")
@@ -110,29 +136,30 @@ def main():
         base.mkdir(parents=True, exist_ok=True, mode=0o700)
         for key in ("OPENAI_API_KEY", "OPENAI_BASE_URL", "CODEX_API_KEY", "CHATGPT_BASE_URL",
                     "CODEX_SQLITE_HOME", "CODEX_THREAD_ID"):
-            os.environ.pop(key, None)
-        os.environ.update(XDG_CONFIG_HOME=str(base / "config"), CODEX_HOME=str(base / "codex"),
+            env.pop(key, None)
+        env.update(XDG_CONFIG_HOME=str(base / "config"), CODEX_HOME=str(base / "codex"),
                           XDG_STATE_HOME=str(base / "state"),
                           XDG_DATA_HOME=str(base / "data"), XDG_CACHE_HOME=str(cache / "sandbox"))
         config = base / "config"
     if not args.prepare and profile_busy(config):
-        raise ValueError("This profile is already open. Quit it completely or use the other profile.")
+        raise ValueError("busy")
     with (cache / "build.lock").open("a") as lock:
-        fcntl.flock(lock, fcntl.LOCK_EX)
+        fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
         target = build(cache, args.sandbox)
+    if (target / ".native-picker").exists():
+        if recover("picker", args) != "continue":
+            raise SystemExit(2)
     if not args.prepare:
         if profile_busy(config):
-            raise ValueError("This profile was opened during preparation. Quit it and try again.")
-        os.chdir(target)
-        os.execv(target / "ChatGPT", [str(target / "ChatGPT")])
+            raise ValueError("busy")
+        proc = subprocess.Popen([target / "ChatGPT"], cwd=target, env=env)
+        try:
+            if proc.wait(timeout=6):
+                raise ValueError("exit")
+        except subprocess.TimeoutExpired:
+            return
+
 
 
 if __name__ == "__main__":
-    try:
-        main()
-    except (OSError, ValueError, KeyError, subprocess.CalledProcessError) as error:
-        message = f"{error}\nOpen /usr/bin/chatgpt to use the standard app."
-        print(message, file=sys.stderr)
-        if not sys.stderr.isatty() and shutil.which("notify-send") and "DBUS_SESSION_BUS_ADDRESS" in os.environ:
-            subprocess.run(["notify-send", "ChatGPT Extra", message], check=False)
-        sys.exit(1)
+    main()
