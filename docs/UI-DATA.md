@@ -22,5 +22,6 @@ safe to share. Test the on-screen recovery path in a temporary profile.
 - Show the current renderer and fallback reason in diagnostics. Keep measurements local.
 - Share one active 3D surface with the preview. Offer a still and a way to retry after context loss.
 - Preserve each environment’s settings separately. Use local time for lighting and simulate weather offline.
+- Validate [scene files and models](scene-format.md) on import and reload. Confirm removal and keep export available.
 
 See the [security guide](../SECURITY.md) before sharing diagnostics.

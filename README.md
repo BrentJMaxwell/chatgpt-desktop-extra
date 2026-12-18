@@ -85,7 +85,24 @@ Use the original lighting, a fixed time of day, **Local clock** (06:00 to 18:00)
 
 Outdoor scenes support mist, rain, snow and storms. In Cosy Study the weather stays outside the window. Space and underwater scenes omit weather controls. Select **Restore this environment** to clear its custom settings. The still images keep the original view.
 
-**Rendering** controls the cost of animation. Changes apply immediately and persist in the current profile.
+### Local scenes
+
+1. Choose a 3D environment. Adjust its camera, weather and lighting.
+2. Open **Local scenes**. Choose **Save a copy** for a preset or **Import file** for a scene JSON or GLB.
+3. Check the name and select **Save and use**. Open **Model position and rotation** to adjust an imported model.
+4. Use **Export** at the top for your current view. Each saved row also has an **Export** button for the unchanged original.
+
+A scene JSON includes its environment settings and any embedded model. An imported GLB uses your current 3D background or Orbital Sunrise if you selected a 2D theme. Choose **Quality** and **Automatic** for live 3D. Still images show the built-in view.
+
+Use a single self-contained GLB 2.0 file up to 3 MiB. Export static triangle meshes with solid colours, up to 65,000 vertices and 60,000 triangles. Remove cameras, animations, lights, external files, textures and compression. See [the scene format](docs/scene-format.md) for the supported subset and a local example.
+
+Extra keeps up to 12 scenes in this desktop profile. Select a name to load it. Editing the current view leaves the saved copy unchanged. To keep edits after switching scenes, save another copy with a new name. Use **×** beside a saved scene and confirm **Remove** to delete it. Reset returns to the default theme and leaves saved scenes intact.
+
+Export a backup before clearing profile data. If a scene cannot load, Extra shows the base scene. Try **Reload** in **Local scenes**, check storage permissions and free disk space, or import a backup.
+
+### Rendering
+
+Rendering controls the cost of animation. Changes apply immediately and persist in the current profile.
 
 | Setting | What it does |
 | --- | --- |

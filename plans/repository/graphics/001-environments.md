@@ -1,6 +1,6 @@
 # Add graphics acceleration and local environments
 
-Status: In progress
+Status: Done
 Owner: Project maintainer
 Updated: 2026-12-18
 
@@ -15,7 +15,7 @@ or use their own model while keeping existing themes and preferences usable.
 - [x] 0.4.4 · Extend acceleration to all four originals and show diagnostics.
 - [x] 0.5.0 · Add eight 3D environments with stills and recovery.
 - [x] 0.5.1 · Add camera, lighting and weather controls.
-- [ ] 0.6.0 · Add a local scene library with validated model import and export.
+- [x] 0.6.0 · Add a local scene library with validated model import and export.
 
 ## Done when
 

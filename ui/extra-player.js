@@ -25,6 +25,7 @@ export function player(refresh) {
     const canvas = document.createElement('canvas')
     canvas.dataset.renderer = 'world'
     canvas.dataset.world = item.id
+    if (item.parts) canvas.dataset.model = 'local'
     canvas.style.cssText = 'width:100%;height:100%;display:block'
     const fail = reason => {
       if (item !== current || item.failed) return
@@ -41,7 +42,7 @@ export function player(refresh) {
     import('./extra-world.js').then(({world}) => {
       if (item !== current) return
       try {
-        item.shader = world(canvas,() => fail('The graphics context was lost.'),item.id)
+        item.shader = world(canvas,() => fail('The graphics context was lost.'),item.id,item.parts)
         item.canvas = canvas
         message(item,'','')
       } catch {
@@ -53,22 +54,61 @@ export function player(refresh) {
   }
   return (id,state) => {
     const still = state.profile === 'static' || state.renderer === 'canvas'
-    if (current && (current.id !== id || current.still !== still)) release()
+    if (current && (current.id !== id || current.still !== still || current.parts !== state.parts)) release()
     if (!id) return null
     if (!current) {
-      current = {id,still}
+      current = {id,still,parts:state.parts}
       if (!still) start(current)
     }
     if (still) {
       const compatibility = state.profile !== 'static'
       message(current,compatibility ? 'Still · Compatibility' : 'Still · Static',
-        compatibility ? 'Compatibility uses a still. Choose Automatic for live 3D.' : '')
+        current.parts ? 'The still shows the base scene. Choose Quality and Automatic to see your model.' :
+          compatibility ? 'Compatibility uses a still. Choose Automatic for live 3D.' : '')
     }
     return current
   }
 }
 
-export function showWorld(view,shadow,item,active) {
+function still(shadow,id) {
+  if (shadow.firstChild?.dataset.still === id) return
+  const image = document.createElement('img')
+  image.alt = ''
+  image.dataset.still = id
+  image.style.cssText = 'height:100%;width:100%;object-fit:cover;display:block'
+  image.src = '/assets/extra-still-' + id + '.webp'
+  shadow.replaceChildren(image)
+}
+
+// Capture before moving the live canvas into the preview. Keep one snapshot,
+// never capture on an animation tick and ignore an abandoned transfer.
+async function freeze(view,shadow,item,paint) {
+  const frame = document.createElement('canvas')
+  const ctx = frame.getContext('bitmaprenderer')
+  if (!ctx || !window.createImageBitmap) return still(shadow,item.id)
+  const canvas = item.canvas
+  if (canvas.parentNode !== shadow) shadow.replaceChildren(canvas)
+  view.shader = item.shader
+  view.canvas = canvas
+  paint()
+  view.canvas = view.shader = null
+  if (item.failed) return still(shadow,item.id)
+  frame.dataset.snapshot = item.id
+  frame.width = canvas.width
+  frame.height = canvas.height
+  frame.style.cssText = 'width:100%;height:100%;object-fit:cover;display:block'
+  shadow.replaceChildren(frame)
+  try {
+    const bitmap = await createImageBitmap(canvas)
+    if (frame.parentNode === shadow) ctx.transferFromImageBitmap(bitmap)
+    else bitmap.close()
+  } catch {
+    if (frame.parentNode === shadow) still(shadow,item.id)
+  }
+}
+
+export function showWorld(view,shadow,item,active,paint) {
+  const same = view.world === item
   if (!view.world) {
     view.shader?.dispose()
     view.animations = []
@@ -81,11 +121,9 @@ export function showWorld(view,shadow,item,active) {
     if (view.canvas.parentNode !== shadow) shadow.replaceChildren(view.canvas)
     return
   }
-  if (shadow.firstChild?.dataset.still === item.id) return
-  const image = document.createElement('img')
-  image.alt = ''
-  image.dataset.still = item.id
-  image.style.cssText = 'height:100%;width:100%;object-fit:cover;display:block'
-  image.src = '/assets/extra-still-' + item.id + '.webp'
-  shadow.replaceChildren(image)
+  if (item.failed || item.still) return still(shadow,item.id)
+  if (!item.shader) return
+  if (shadow.host.id !== 'extra-stage') return still(shadow,item.id)
+  if (same && shadow.firstChild?.dataset.snapshot === item.id) return
+  freeze(view,shadow,item,paint)
 }

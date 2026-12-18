@@ -1,6 +1,7 @@
 import { themes, animated, worlds } from './extra-scenes.js'
 import { conditions } from './extra-conditions.js'
 import { environmentPanel } from './extra-controls.js'
+import { localLibrary } from './extra-local.js'
 import { draw } from './extra-draw.js'
 import { motion } from './extra-motion.js'
 
@@ -18,6 +19,7 @@ function startExtras() {
   const defaults = { profile: 'quality', pacing: 'sync', renderer: 'auto', scene: 'aurora', background: '', strength: 30, motion: !reduced.matches, speed: 1, blur: 10 }
   let prefs = { ...defaults }
   let environments = {}
+  let restore
   try {
     const saved = JSON.parse(localStorage.getItem(key))
     if (saved && Object.hasOwn(themes, saved.scene)) {
@@ -30,6 +32,7 @@ function startExtras() {
       if (prefs.scene === 'off' || !Object.hasOwn(themes, prefs.background)) prefs.background = ''
       if (/^#[0-9a-f]{6}$/i.test(saved.accent)) prefs.accent = saved.accent
       if (reduced.matches) prefs.motion = false
+      if (Object.hasOwn(worlds,prefs.scene) && !prefs.background && typeof saved.local?.id === 'string') restore=saved.local
       for (const id of Object.keys(worlds)) {
         if (saved.environments?.[id]) environments[id] = conditions(id,saved.environments[id])
       }
@@ -58,6 +61,9 @@ function startExtras() {
           <strong></strong><button data-motion aria-label="Play or pause animation"></button>
         </div>
         <div data-world-status role="status" hidden><span></span> <button data-retry>Retry</button></div>
+        <div data-local-note role="status" hidden><span></span>
+          <button data-reload-local>Retry</button><button data-base>Use base</button>
+        </div>
         <div class="extra-choice"><span></span><button data-save></button></div>
         <label>Rendering <select name="profile">
           <option value="quality">Quality</option><option value="balanced">Balanced</option>
@@ -109,6 +115,7 @@ function startExtras() {
     </div>
     <footer><button data-reset>Reset</button>
       <button data-diagnostics aria-expanded="false" aria-controls="extra-metrics">Diagnostics</button>
+      <button data-local aria-expanded="false" aria-controls="extra-local">Local scenes</button>
       <span role="status"></span><button data-close>Done</button></footer>`
   document.body.append(stage, launch, panel)
   const find = selector => panel.querySelector(selector)
@@ -120,9 +127,33 @@ function startExtras() {
   const diagnostics = find('[data-diagnostics]')
   const expand = find('[data-expand]')
   const controls = environmentPanel(panel,(id,settings)=>{
-    environments[id] = settings
+    if (local.active) local.active.pack.environment = settings
+    else environments[id] = settings
     apply()
   })
+  const local = localLibrary(panel,{
+    current(){
+      const id=prefs.background||prefs.scene
+      const available=Object.hasOwn(worlds,id)
+      const world=available?id:'orbital-sunrise'
+      const environment=local.active?.pack.environment ?? environments[world] ?? conditions(world)
+      return {world,environment,accent:available?prefs.accent:undefined,available}
+    },
+    apply(value,restoring){
+      if (value) {
+        prefs.scene=value.pack.world
+        prefs.background=''
+      }
+      if (!restoring) {
+        if (value?.pack.accent) prefs.accent=value.pack.accent
+        else delete prefs.accent
+      }
+      apply(!restoring)
+    },
+    update:()=>apply(),
+    showGallery(){ controls.close(); if(!metrics.hidden)measure(false) }
+  })
+  find('[aria-controls=extra-environment]').addEventListener('click',local.close)
   function fullPreview(enabled) {
     panel.classList.toggle('extra-wide', enabled)
     expand.setAttribute('aria-expanded', enabled)
@@ -137,6 +168,7 @@ function startExtras() {
     fullPreview(false)
   })
   function measure(enabled) {
+    if (enabled) local.close()
     metrics.hidden = !enabled
     diagnostics.setAttribute('aria-expanded', enabled)
     diagnostics.textContent = enabled ? 'Show themes' : 'Diagnostics'
@@ -230,6 +262,7 @@ function startExtras() {
       name.textContent = (favourites.has(id) ? '★ ' : '') + theme.name
       button.append(sample, name)
       button.onclick = () => {
+        local.detach()
         prefs.scene = id
         prefs.background = ''
         delete prefs.accent
@@ -259,15 +292,17 @@ function startExtras() {
     gallery.scrollTop = y
     apply(false)
   }
-  background.onchange = () => { prefs.background = background.value; apply() }
+  background.onchange = () => { local.detach(); local.close(); prefs.background = background.value; apply() }
 
   function refresh() {
     const scene = prefs.background || prefs.scene
     const palette = [themes[scene].name, ...themes[scene][mode()]]
     palette[1] = prefs.accent || palette[1]
-    const environment = Object.hasOwn(worlds,scene) ? environments[scene] ?? conditions(scene) : undefined
+    const active=local.active
+    const environment = active ? active.pack.environment : Object.hasOwn(worlds,scene) ? environments[scene] ?? conditions(scene) : undefined
     controls.update(environment && scene,environment,prefs.profile==='static'||prefs.renderer==='canvas',!metrics.hidden)
-    render({ scene, environment, mode: mode(), palette, speed: prefs.speed, profile: prefs.profile, pacing: prefs.pacing, renderer: prefs.renderer,
+    render({ scene, parts:active?.parts, environment:active?.parts?{...environment,object:active.pack.object}:environment,
+      mode: mode(), palette, speed: prefs.speed, profile: prefs.profile, pacing: prefs.pacing, renderer: prefs.renderer,
       play: prefs.motion && prefs.profile !== 'static' && !reduced.matches, open: panel.open,
       metrics: panel.open && !metrics.hidden ? metrics : null })
   }
@@ -301,8 +336,9 @@ function startExtras() {
       cards.get(prefs.scene)?.setAttribute('aria-pressed', true)
       selected = prefs.scene
     }
-    find('strong').textContent = world ? themes[prefs.background || prefs.scene].name : theme.name
-    find('.extra-choice span').textContent = theme.category === 'world' ? '3D environment' :
+    find('strong').textContent = local.active?.pack.name ?? (world ? themes[prefs.background || prefs.scene].name : theme.name)
+    save.hidden = Boolean(local.active)
+    find('.extra-choice span').textContent = local.active ? 'Local scene' : theme.category === 'world' ? '3D environment' :
       theme.category === 'original' ? 'Desktop Extra' : 'Claude Desktop Extra'
     find('.extra-preview').classList.toggle('is-static', !moving)
     save.textContent = favourites.has(prefs.scene) ? '★ Saved' : '☆ Save'
@@ -316,7 +352,7 @@ function startExtras() {
     }
     if (savePrefs) {
       try {
-        localStorage.setItem(key, JSON.stringify({ ...prefs, environments }))
+        localStorage.setItem(key, JSON.stringify({ ...prefs, environments, local:local.saved }))
         status.textContent = 'Saved locally'
       } catch { status.textContent = 'Session only' }
     }
@@ -335,9 +371,15 @@ function startExtras() {
     if (panel.open) { clearGallery(); browse() }
     apply(false)
   }).observe(root, { attributes: true, attributeFilter: ['data-theme'] })
-  panel.onclose = () => { fullPreview(false); controls.close(); clearGallery(); measure(false) }
+  panel.onclose = () => { fullPreview(false); controls.close(); local.close(); clearGallery(); measure(false) }
   for (const button of panel.querySelectorAll('[data-close]')) button.onclick = () => panel.close()
-  panel.querySelector('[data-reset]').onclick = () => { prefs = { ...defaults }; environments = {}; apply() }
+  panel.querySelector('[data-reset]').onclick = () => {
+    local.detach()
+    local.close()
+    prefs = { ...defaults }
+    environments = {}
+    apply()
+  }
   play.onclick = () => { prefs.motion = !prefs.motion; apply() }
   colour.oninput = () => { prefs.accent = colour.value; apply() }
   for (const range of ranges) {
@@ -353,4 +395,5 @@ function startExtras() {
   }, true)
   reduced.onchange = () => { if (reduced.matches) prefs.motion = false; apply(false) }
   apply(false)
+  if (restore) local.restore(restore)
 }
