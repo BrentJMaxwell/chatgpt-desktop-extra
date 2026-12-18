@@ -18,8 +18,8 @@ const path = require('node:path')
           contentType: 'text/html',
           body: '<html data-theme="dark"><body style="background:#19191b"><div id="root"></div><script type="module" src="/assets/desktop-extra.js"></script></body></html>',
         })
-      if (!/^(desktop-extra|extra-library|extra-scenes)\.(js|css)$/.test(file)) return route.abort()
-      return route.fulfill({ path: path.join(process.cwd(), 'ui', file) })
+      if (!/^(desktop-extra|extra-library|extra-scenes|extra-motion|extra-(?:art|still)-[a-z0-9-]+)\.(js|css|svg)$/.test(file)) return route.abort()
+      return route.fulfill({ path: path.join(process.cwd(), process.env.EXTRA_ASSETS || 'dist', file) })
     })
     page.setDefaultTimeout(3000)
     await page.goto('http://test.local/')
@@ -84,7 +84,7 @@ const path = require('node:path')
         document.documentElement.dataset.theme = mode
         await new Promise((r) => requestAnimationFrame(r))
         for (const id of Object.keys(themes)) {
-          const svg = svgFor(id, mode)
+          const svg = await svgFor(id, mode)
           if (svg) {
             const node = document.createElement('div')
             document.body.append(node)

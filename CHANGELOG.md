@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.4.0 · 18 December 2026
+
+- Default to native window resolution in Quality. Add Balanced, Efficiency and Static modes.
+- Load artwork on demand, reuse gallery cards during searches and release the cards on close.
+- Prepare desktop copies faster and keep the last working copy during cache cleanup.
+- Add an optional user service to prepare Extra after desktop package updates.
+
 ## 0.3.1 · 18 December 2026
 
 - Fix a crash when opening the model picker in compressed desktop builds.

@@ -11,12 +11,16 @@ import subprocess
 import socket
 import sys
 import tempfile
+import archive
+from housekeeping import prune
 from recovery import HELP, classify
 
 SOURCE = Path("/usr/lib/chatgpt")
-ASSETS = Path(__file__).resolve().parent / "ui"
-PICKER = ASSETS.parent / "picker.cjs"
-VERSION = "0.3.1"
+APP = Path(__file__).resolve().parent
+SOURCE_TREE = (APP / 'tools/assets.mjs').is_file()
+ASSETS = APP / ('dist' if SOURCE_TREE else 'ui')
+PICKER = APP / 'picker.cjs'
+VERSION = "0.4.0"
 TAG = '<script type="module" src="/assets/desktop-extra.js"></script>'
 
 
@@ -36,8 +40,11 @@ def patch(webview):
         if node.returncode != 2:
             node.check_returncode()
             compatible = True
-    for name in ("desktop-extra.js", "desktop-extra.css", "extra-scenes.js", "extra-library.js"):
-        shutil.copyfile(ASSETS / name, assets / name)
+    for file in ASSETS.iterdir():
+        if file.name.startswith(('desktop-extra.', 'extra-')) and file.suffix in ('.js', '.css', '.svg'):
+            if (assets / file.name).exists():
+                raise ValueError('layout')
+            shutil.copyfile(file, assets / file.name)
     index.write_text(html.replace("</body>", TAG + "</body>"))
     return compatible
 
@@ -46,7 +53,7 @@ def revision():
     resources = SOURCE / "resources"
     version = json.loads((resources / "linux-package-metadata.json").read_text())["version"]
     digest = hashlib.sha256(version.encode())
-    for path in (Path(__file__), PICKER, *sorted(ASSETS.glob("*.*"))):
+    for path in (Path(__file__), Path(archive.__file__), PICKER, *sorted(ASSETS.glob("*.*"))):
         digest.update(path.read_bytes())
     for path in (SOURCE / "ChatGPT", resources / "app.asar", resources / "webview.asar",
                  resources / "codex"):
@@ -56,6 +63,8 @@ def revision():
 
 
 def build(cache, sandbox):
+    if SOURCE_TREE:
+        subprocess.run(['/usr/bin/node', APP / 'tools/assets.mjs', ASSETS], check=True)
     version, fingerprint = revision()
     target = cache / ("build-" + fingerprint)
     if not target.exists():
@@ -64,11 +73,9 @@ def build(cache, sandbox):
             tree = Path(temp) / "unpacked"
             subprocess.run(["/usr/bin/cp", "-a", "--reflink=auto", SOURCE, stage],
                            check=True, stderr=subprocess.PIPE, env={**os.environ, "LC_ALL": "C"})
-            archive = stage / "resources/webview.asar"
-            subprocess.run(["/usr/bin/asar", "extract", archive, tree], check=True, stderr=subprocess.PIPE)
-            if not patch(tree / "webview"):
+            bundle = stage / "resources/webview.asar"
+            if not archive.prepare(bundle, tree / "webview", patch):
                 (stage / ".native-picker").touch()
-            subprocess.run(["/usr/bin/asar", "pack", tree, archive], check=True, stderr=subprocess.PIPE)
             if revision() != (version, fingerprint):
                 raise ValueError("changed")
             stage.rename(target)
@@ -157,7 +164,13 @@ def launch(args):
             if proc.wait(timeout=6):
                 raise ValueError("exit")
         except subprocess.TimeoutExpired:
-            return
+            try:
+                with (cache / "build.lock").open("a") as lock:
+                    fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                    if proc.poll() is None and target.name == 'build-' + revision()[1]:
+                        prune(cache, target, proc.pid)
+            except OSError:
+                print("Skipped cache cleanup. A build may be active.", file=sys.stderr)
 
 
 
