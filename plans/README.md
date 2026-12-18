@@ -1,0 +1,8 @@
+# Delivery plans
+
+Follow [the plan rules](PLAN_RULES.md). The status describes implementation.
+See the [release list](https://build.maxwell.cloud/brent/chatgpt-desktop-extra/releases) for publication.
+
+| Plan | Status |
+| --- | --- |
+| [Graphics and local scenes](repository/graphics/001-environments.md) | In progress |

@@ -2,6 +2,8 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 gitleaks git --redact --no-banner --log-opts=HEAD
+node tools/check-repo.cjs
+node --test test_repo.cjs
 node tools/assets.mjs dist
 python -m unittest -v
 NODE_PATH="${NODE_PATH:-}:/usr/lib/node_modules" node --test test_models.cjs test_picker.cjs

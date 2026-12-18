@@ -4,6 +4,9 @@ A small reproduction is particularly helpful after a ChatGPT update. If the prob
 
 ## Work locally
 
+Read the [agent instructions](AGENTS.md) and the [guide for your change](docs/README.md).
+Run `./tools/verify` before each commit. It also checks the release version, project guides and webview imports.
+
 Start a short-lived branch from `development` and send your pull request back there. The public `main` branch is for stable snapshots. Keep each pull request focused on one problem and include a before and after screenshot for a visual change. Use a disposable profile and check every image for private information.
 
 Run these checks from the repository root with Python 3, Node.js and the Arch `asar` and `acorn` packages.
@@ -76,11 +79,17 @@ The timer runs between 06:17 and 06:27 local time. Stop future checks with `syst
 
 ## Publish a release
 
+Use a separate pull request into `development` for each version. Promote the tested
+revision to `main` by pull request. Check the final tree and both Gitea jobs on
+`main` before tagging. Keep `development` and `main` in place.
+
 1. Update `PKGBUILD` and the changelog. Run `./tools/verify` and `./tools/check-upstream` on the release commit.
 2. After review, tag the tested commit as `v<version>` and push the tag. Verify the public archive matches the reviewed tree.
 3. Run `./tools/aur` from that checkout. It verifies the tagged recipe and builds the standalone package in a new temporary directory.
 4. Inspect the package, build metadata and licences. Publish the package with release notes and a `sha256sum` file named `SHA256SUMS`.
-5. Review the generated `PKGBUILD` and `.SRCINFO`. Submit only those files to the AUR package repository after verifying its ownership.
+5. Include the reviewed `PKGBUILD` and `.SRCINFO` in a recipe ZIP and checksum both downloads.
+6. Check the public notes, latest version, tag target and download checksums. If a request times out, check Gitea before retrying.
+7. An Arch User Repository submission needs separate approval and verified ownership. Submit only the recipe files there.
 
 ## Where to look
 

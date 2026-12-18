@@ -23,6 +23,8 @@ This is an independent community add-on. It has no affiliation with OpenAI or An
 
 ## Install
 
+Working on Extra with a coding agent? Start with the [repository guide](AGENTS.md).
+
 Start with **Arch Linux or CachyOS** and the desktop from **OpenAI's Arch repository**. Check with `pacman -Qi chatgpt-bin`. You need OpenAI's build 26.1212.42035 or later. The similarly named AUR package and the standalone Codex CLI do not supply the required desktop files.
 
 ### Install a release
