@@ -8,12 +8,13 @@ export function monitor(panel, view, host, running, interval) {
   const svg = view.animations.length > 0
   const label = surface?.dataset.renderer
   let gpu = 'Managed by browser'
-  if (label === 'gpu') {
+  const accelerated = label === 'gpu' || label === 'world'
+  if (accelerated) {
     const gl = surface.getContext('webgl2')
     const ext = gl?.getExtension('WEBGL_debug_renderer_info')
     gpu = ext ? gl.getParameter(ext.UNMASKED_RENDERER_WEBGL) : 'WebGL2'
   }
-  set('backend', label === 'gpu' ? 'WebGL2' : surface ? 'Canvas 2D' : svg ? 'SVG' : 'Still')
+  set('backend', accelerated ? label === 'world' ? 'WebGL2 · 3D' : 'WebGL2' : surface ? 'Canvas 2D' : svg ? 'SVG' : 'Still')
   set('device', gpu)
   set('health', view.warning || (host.hidden ? 'Background off' : 'Ready'))
   function size() {

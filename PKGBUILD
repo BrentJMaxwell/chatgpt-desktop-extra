@@ -1,5 +1,5 @@
 pkgname=chatgpt-desktop-extra
-pkgver=0.4.4
+pkgver=0.5.0
 pkgrel=1
 url='https://build.maxwell.cloud/brent/chatgpt-desktop-extra'
 license=('MIT' 'Apache-2.0')
@@ -18,7 +18,7 @@ package() {
     install -Dm644 -t "$pkgdir/usr/lib/systemd/user" tools/chatgpt-extra-prepare.{service,path}
     local notices="$pkgdir/usr/share/licenses/$pkgname"
     install -Dm644 -t "$notices" LICENSE THIRD_PARTY.md
-    install -Dm644 -t "$notices/licenses" licenses/{Apache-2.0,Claude-Desktop-Extra}.txt
+    install -Dm644 -t "$notices/licenses" licenses/{Apache-2.0,Claude-Desktop-Extra,three}.txt
     install -Dm644 -t "$pkgdir/usr/share/applications" chatgpt-desktop-extra{,-sandbox}.desktop
     install -d "$pkgdir/usr/bin"
     ln -s "../lib/$pkgname/extra.py" "$pkgdir/usr/bin/$pkgname"

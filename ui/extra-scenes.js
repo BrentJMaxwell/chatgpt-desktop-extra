@@ -11,11 +11,25 @@ export const themes = {}
 for (const [id, [name, ...palette]] of Object.entries(originals)) {
   themes[id] = { name, category: 'original', dark: palette, light: palette }
 }
+export const worlds = {
+  'northern-lights-3d': ['Northern Lights 3D','#58ebc5','#0a1b32','#127662'],
+  'snow-pines-3d': ['Snow Pines 3D','#adc9ff','#151b35','#395c97'],
+  'orbital-sunrise': ['Orbital Sunrise','#ffac72','#0c1430','#a74913'],
+  'ocean-dusk': ['Ocean at Dusk','#ffb381','#271933','#9e4434'],
+  'rainy-city': ['Rainy Cyberpunk City','#68ddff','#111332','#136199'],
+  'tropical-lagoon': ['Tropical Lagoon','#4de2da','#042836','#037576'],
+  'cosy-study': ['Cosy Study','#f7be74','#261817','#884516'],
+  'black-hole': ['Black Hole','#ff9472','#100e25','#a53d28']
+}
+for (const [id, [name,accent,base,day]] of Object.entries(worlds)) {
+  themes[id] = { name, category:'world', dark:[accent,base,'#eef4ff','#b5c2d7'],
+    light:[day,'#f3f6fb','#142036','#445268'] }
+}
 Object.assign(themes, library)
 
 export function animated(id) {
   const theme = themes[id]
-  return id !== 'off' && (theme.category === 'original' || theme.category === 'gaming' || !!theme.darkArt)
+  return id !== 'off' && (['original','world','gaming'].includes(theme.category) || !!theme.darkArt)
 }
 
 export async function svgFor(id, mode) {

@@ -12,8 +12,12 @@ for file in ui/*.js; do node --check "$file"; done
 desktop-file-validate ./*.desktop
 node test_themes.cjs
 node test_render.cjs
+node test_worlds.cjs
 if [[ ${EXTRA_GPU:-} == 1 ]]; then
   SCENES=aurora,winter,sunset,orbit VARIANTS=gpu SIZES=laptop,external TRIALS=1 SAMPLE_MS=4000 LONG_CHAT=1 \
+    TRACE=1 MIN_FPS=59 MAX_LONG_GAPS=2 node tools/benchmark.cjs dist dist
+  SCENES=$(node --input-type=module -e 'import { worlds } from "./dist/extra-scenes.js";console.log(Object.keys(worlds).join(","))') \
+    VARIANTS=auto SIZES=laptop,external TRIALS=1 SAMPLE_MS=4000 LONG_CHAT=1 EXPECT_WORLD=1 \
     TRACE=1 MIN_FPS=59 MAX_LONG_GAPS=2 node tools/benchmark.cjs dist dist
 fi
 makepkg --nodeps --clean --force --noconfirm

@@ -67,7 +67,7 @@ async function run(browser, system, size, name, variant) {
       '<p>Sample text for a local desktop performance measurement. No network requests.</p>'.repeat(process.env.LONG_CHAT ? 600 : 17)+
       '<div data-composer-surface style="height:125px;position:fixed;bottom:32px;width:60%;background:#262626ad;border-radius:20px;">Composer</div></div>'+
       '<script type="module" src="/assets/desktop-extra.js"></script></body></html>'})
-    if (!/^(desktop-extra|extra-[a-z0-9-]+)\.(js|css|svg)$/.test(f)) return route.abort()
+    if (!/^(desktop-extra|extra-[a-z0-9-]+)\.(js|css|svg|webp)$/.test(f)) return route.abort()
     return route.fulfill({path:path.resolve(dir,f)})
   })
   await page.addInitScript(prefs=>{
@@ -88,8 +88,14 @@ async function run(browser, system, size, name, variant) {
     })
     const issue=WebGL2RenderingContext.prototype.drawArrays
     WebGL2RenderingContext.prototype.drawArrays=function(mode,...args){
-      if (mode===this.TRIANGLES && this.canvas.getRootNode()===window.stage) window.draws++
+      if (mode===this.TRIANGLES && this.canvas.dataset.renderer!=='world' && this.canvas.getRootNode()===window.stage) window.draws++
       return issue.call(this,mode,...args)
+    }
+    // A world has many meshes and one colour/depth clear per frame.
+    const clear=WebGL2RenderingContext.prototype.clear
+    WebGL2RenderingContext.prototype.clear=function(...args){
+      if(this.canvas.dataset.renderer==='world' && this.canvas.getRootNode()===window.stage) window.draws++
+      return clear.apply(this,args)
     }
     CanvasRenderingContext2D.prototype.fillRect=function(...args) {
       if (this.canvas.getRootNode()===window.stage) window.draws++
@@ -119,7 +125,7 @@ async function run(browser, system, size, name, variant) {
       await wait(250)
       return {open,count,previews,search,retained:panel.querySelectorAll('[data-scene]').length}
     }))
-    assert.equal(data.count,146)
+    assert.equal(data.count,variant==='baseline' ? Number(process.env.BASE_COUNT||146) : 154)
   } else {
     const state = () => page.evaluate(()=>{
       const canvas=stage.querySelector('canvas')
@@ -174,6 +180,12 @@ async function run(browser, system, size, name, variant) {
     if(resident) data.residentMiB=num(resident/1024)
     if(gpu && end[gpu]!=null) data.gpuProcessCPU=num(100*(end[gpu]-start[gpu])/dt)
     data.renderer=second.renderer
+    if(process.env.EXPECT_WORLD==='1'){
+      assert.equal(second.renderer,'world')
+      const native=variant!=='balanced' && variant!=='efficiency'
+      if(native)assert.deepEqual([second.width,second.height],
+        [Math.round(width*deviceScaleFactor),Math.round(height*deviceScaleFactor)])
+    }
     data.callbacksPerSec=num((second.ticks-first.ticks)/dt)
     if(renderer && renderer!=='auto' && ['aurora','winter','sunset','orbit'].includes(scene)) assert.equal(second.renderer,renderer)
     assert(first.focus && second.focus)
