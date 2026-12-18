@@ -353,10 +353,26 @@ function draw(canvas, scene, [, accent, base, glow], time, profile = 'quality', 
       ctx.fillStyle = cached.wave
       ctx.beginPath()
       ctx.moveTo(0, 0)
+      let previousY
       for (let i = 0; i <= 100; i++) {
         const y = 0.39 + 0.09 * band + 0.14 * Math.sin(i / 17 + time / 4 + band)
           + 0.06 * Math.cos(i / 8 - time / 3)
-        ctx.lineTo(width * i / 100, height * y)
+        const x = width * i / 100
+        // Draw the same contour in two smaller paths. Split on a physical
+        // pixel boundary even at fractional zoom so the fills meet cleanly.
+        if (i === 50 && physicalWidth >= 100) {
+          const cut = Math.floor(physicalWidth / 2) * width / physicalWidth
+          const t = (x - cut) * 100 / width
+          const edge = height * (y + t * (previousY - y))
+          ctx.lineTo(cut, edge)
+          ctx.lineTo(cut, 0)
+          ctx.fill()
+          ctx.beginPath()
+          ctx.moveTo(cut, 0)
+          ctx.lineTo(cut, edge)
+        }
+        ctx.lineTo(x, height * y)
+        previousY = y
       }
       ctx.lineTo(width, 0)
       ctx.fill()
