@@ -67,13 +67,17 @@ function adapt(source, extension) {
   const edits = [
     [model.start, model.end, `desktopPickerExtras=useDesktopExtras(${react},${read(model.init)},${active.id.name}),${list}=desktopPickerExtras.list`],
     [children.start + 1, children.start + 1, 'desktopPickerExtras.controls,'],
-    [element.start, element.end, `desktopPickerExtras.row(${arg},${read(element)})`]
+    // The original '(' may be the only delimiter after a minified return.
+    [element.start, element.end, `(desktopPickerExtras.row(${arg},${read(element)}))`]
   ]
   for (const [start, end, text] of edits.sort((a, b) => b[0] - a[0])) {
     source = source.slice(0, start) + text + source.slice(end)
   }
   source += '\n' + extension
-  parseModule(source)
+  // A merged keyword and identifier can still parse as valid JavaScript.
+  const result = [...nodes(parseModule(source))]
+  one(result.filter(n => n.type === 'ReturnStatement' && member(n.argument?.callee, 'row') &&
+    n.argument.callee.object.name === 'desktopPickerExtras'), 'missing row return')
   return source
 }
 
