@@ -9,3 +9,4 @@ See the [release list](https://build.maxwell.cloud/brent/chatgpt-desktop-extra/r
 | [Check signed ChatGPT before merging](repository/checks/001-main-compatibility.md) | Done |
 | [Report failed daily checks](repository/checks/002-daily-issue.md) | Done |
 | [Recover abandoned profile locks](repository/launcher/001-profile-lock.md) | Done |
+| [Windows first and shared platform support](repository/platforms/001-multiplatform.md) | Proposed |
