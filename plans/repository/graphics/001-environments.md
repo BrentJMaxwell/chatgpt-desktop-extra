@@ -2,7 +2,7 @@
 
 Status: Done
 Owner: Project maintainer
-Updated: 2026-12-20
+Updated: 2026-12-21
 
 ## Why
 
@@ -16,7 +16,7 @@ or use their own model while keeping existing themes and preferences usable.
 - [x] 0.5.0 · Add eight 3D environments with stills and recovery.
 - [x] 0.5.1 · Add camera, lighting and weather controls.
 - [x] 0.6.0 · Add a local scene library with validated model import and export.
-- [x] Unreleased · Add Molt Run with two remeshed crew members, three passing ship designs and rotating mineral fragments. Fit the remeshed canopy and console around the crew. Link the curved gauges and cockpit lighting to the flight.
+- [x] 0.7.0 · Add Molt Run with two remeshed crew members, three passing ship designs and rotating mineral fragments. Fit the remeshed canopy and console around the crew. Link the curved gauges and cockpit lighting to the flight.
 
 ## Done when
 
