@@ -23,11 +23,13 @@ const scenes = {
   'orbital-sunrise':orbital
 }
 
-export function world(canvas, fallback, id, parts) {
-  return context(canvas,fallback,gl => build(gl,id,parts),true)
+// Load the textured crew and fleet only for their own flight, before acquiring WebGL.
+export async function loadWorld(id) {
+  const create=id==='molt-run'?(await import('./extra-molt.js')).moltRun:scenes[id]
+  return (canvas,fallback,parts)=>context(canvas,fallback,gl=>build(gl,id,parts,create),true)
 }
 
-function build(gl, id, parts) {
+function build(gl, id, parts, create) {
   const renderer = new T.WebGLRenderer({context:gl,canvas:gl.canvas,alpha:false,antialias:true})
   let error
   renderer.debug.onShaderError = (gl,p,v,f) => {
@@ -54,8 +56,14 @@ function build(gl, id, parts) {
     renderer.dispose()
   }
   try{
-    const move = scenes[id](w)
+    const move = create(w)
     camera.lookAt(target)
+    // The first flight update moves the fleet out of view. Upload all hulls
+    // and their maps together now to avoid stalling on each first crossing.
+    if(id==='molt-run'){
+      renderer.setViewport(0,0,1,1)
+      renderer.render(scene,camera)
+    }
     const object=parts && displayObject(w,parts)
     effects=environment(w,id)
     let colour

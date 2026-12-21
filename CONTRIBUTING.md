@@ -40,7 +40,7 @@ For rendering changes, run `EXTRA_GPU=1 tools/verify` on a Linux machine with wo
 
 Run `node tools/posters.cjs` after changing a 3D scene, then rebuild assets. The script renders a frame at seven seconds for each 4K still and thumbnail. Inspect both sizes before committing them. WebGL2 runs once per active scene. The player discards stale imports and releases the context on replacement.
 
-The hardware gate also measures all eight worlds at laptop and 4K sizes. Run `EXPECT_WORLD=1 LONG_CHAT=1 TRIALS=3 SAMPLE_MS=6000 SCENES=orbital-sunrise,cosy-study VARIANTS=auto node tools/benchmark.cjs dist dist` for a shorter comparison. The tool checks native dimensions and rejects an unexpected fallback.
+The hardware gate also measures all worlds at laptop and 4K sizes. Run `EXPECT_WORLD=1 LONG_CHAT=1 TRIALS=3 SAMPLE_MS=6000 SCENES=orbital-sunrise,molt-run VARIANTS=auto node tools/benchmark.cjs dist dist` for a shorter comparison. The tool checks native dimensions and rejects an unexpected fallback.
 
 To exercise the optional controls, also set `WORLD_SETTINGS='{"camera":"orbit","amount":95,"light":"local","weather":"heavy","tint":true}'`. Each scene ignores unsupported weather. For a reproducible lighting comparison, substitute a fixed light setting such as `"dusk"`.
 

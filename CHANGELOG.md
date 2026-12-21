@@ -1,5 +1,9 @@
 # Changelog
 
+**Unreleased**
+
+- Choose **Molt Run** in **3D environments** to fly through an asteroid belt. A bioluminescent pilot and cybernetic co-pilot work the radar and navigation globe. Passing engines light up the oval canopy and the worn flight console. Watch the horizon tilt behind curved glass as the ship banks.
+
 ## 0.6.1 · 19 December 2026
 
 - Fix a false “This profile is already open” warning when Linux reuses a process or thread number after a restart.

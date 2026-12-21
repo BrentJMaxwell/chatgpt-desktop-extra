@@ -65,6 +65,9 @@ vec3 cosmos(vec3 d) {
 const vertex = `
 varying vec3 tint;
 varying float distanceToEye;
+#ifdef BRIDGE
+varying vec3 surface,face,local;
+#endif
 #ifdef ROOM
 varying vec3 point;
 #endif
@@ -75,6 +78,11 @@ void main(){
   float light=.55+.25*n.y+.48*max(dot(n,sun),0.);
   tint=instanceColor*mix(light,1.,step(.5,glow));
   distanceToEye=length(cameraPosition-p.xyz);
+  #ifdef BRIDGE
+    surface=p.xyz;
+    face=n;
+    local=position;
+  #endif
   #ifdef ROOM
   point=p.xyz;
   #endif
@@ -84,6 +92,11 @@ const fragment = `
 varying vec3 tint;
 varying float distanceToEye;
 uniform vec3 fog;
+#ifdef BRIDGE
+varying vec3 surface,face,local;
+uniform vec2 flyLight,course;
+uniform vec3 flyTint;
+#endif
 uniform float mist;
 #ifdef ROOM
 varying vec3 point;
@@ -91,6 +104,28 @@ varying vec3 point;
 void main(){
   float a=1.-exp(-mist*distanceToEye);
   vec3 c=tint;
+  #ifdef BRIDGE
+  vec3 N=normalize(face);
+  vec2 uv=surface.xy+surface.z*vec2(.47,.82);
+  vec3 V=normalize(cameraPosition-surface);
+  vec3 R=reflect(-V,N);
+  vec3 sunward=normalize(vec3(-.65+course.x*3.,.75,-.47));
+  float brush=texture2D(field,uv*vec2(1.5,51.)).g;
+  float wear=texture2D(field,uv*3.9).b;
+  float pits=texture2D(field,uv*10.).r;
+  vec3 q=abs(local);
+  float lip=smoothstep(.449,.5,min(max(q.x,q.y),max(q.z,min(q.x,q.y))));
+  float scar=smoothstep(.63,.87,wear*brush+.35*pits);
+  float metal=clamp(length(c)*2.7,0.,1.);
+  float pass=flyLight.y*exp(-.65*abs(surface.x-flyLight.x));
+  vec3 bounce=vec3(.03,.19,.26)*exp(-2.*abs(surface.y+1.2)-abs(surface.x));
+  float light=max(0.,dot(N,sunward));
+  vec3 steel=c*(.45+wear*.4+brush*.32+.45*light);
+  steel+=metal*(vec3(.53,.39,.24)*(lip*(.32+scar)+.14*scar)
+    +vec3(1.,.55,.23)*light*light*.34+vec3(.32,.65,.87)*pow(max(0.,R.y),9.)*.36);
+  steel+=bounce*(.24+.48*abs(N.z))+flyTint*.49*pass*(.11+.64*metal);
+  c=mix(steel,c*(.83+.15*pow(max(0.,dot(N,V)),2.)),glow);
+  #endif
   #ifdef ROOM
   float lamp=length((point-vec3(-1.89,2.,1.54))*vec3(.91,1.06,1.));
   float hearth=length(point-vec3(3.46,.64,-2.35));
@@ -124,7 +159,12 @@ export function batch(w,parent=w.scene) {
       for(const {type,lit,items} of groups.values()){
         const geo=type==='ball'?new T.IcosahedronGeometry(.5,1):
           type==='cone'?new T.ConeGeometry(.5,1,8):type==='tube'?new T.CylinderGeometry(.5,.5,1,12):new T.BoxGeometry()
-        const mat=new T.ShaderMaterial({uniforms:w.u, defines:w.room?{ROOM:1}:{}, vertexShader:uniforms+'const float glow='+(lit?'1.;':'0.;')+vertex,fragmentShader:uniforms+'uniform sampler2D field;\n'+fragment})
+        const lighting='const float glow='+(lit?'1.;':'0.;')
+        const mat=new T.ShaderMaterial({
+          uniforms:w.u, defines:w.room?{ROOM:1}:w.inBridge?{BRIDGE:1}:{},
+          vertexShader:uniforms+lighting+vertex,
+          fragmentShader:uniforms+lighting+'uniform sampler2D field;\n'+fragment
+        })
         const obj=new T.InstancedMesh(geo,mat,items.length)
         items.forEach(([m,c],i)=>{obj.setMatrixAt(i,m);obj.setColorAt(i,c)})
         parent.add(obj)

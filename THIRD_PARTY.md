@@ -8,7 +8,9 @@ To refresh the data, review the upstream checkout and run `node tools/import-the
 
 ## 3D rendering
 
-The 3D scenes use an offline subset of [Three.js r187](https://github.com/mrdoob/three.js/tree/r187), released under the [MIT licence](licenses/three.txt). The scene geometry, shader code, procedural textures and stills are original to Extra. No models or textures are downloaded at runtime.
+The 3D scenes use an offline subset of [Three.js r187](https://github.com/mrdoob/three.js/tree/r187), released under the [MIT licence](licenses/three.txt). All models and textures load offline.
+
+The Molt Run crew, passing ships, asteroid, canopy and console started as original ImageGen studies. Tripo v3.1 generated the models. Tripo v3.0 remeshed each model and baked in surface detail. We imported the results into Blender and packed the geometry and texture maps into [extra-mantle.js](ui/extra-mantle.js) for the pilot and [extra-flight.js](ui/extra-flight.js) for the co-pilot. [extra-cargo.js](ui/extra-cargo.js) contains the Brass Nautilus, Ribbon Ray, Lantern Orchard and Rift asteroid. [extra-fittings.js](ui/extra-fittings.js) contains the reshaped canopy and console. Extra supplies the live instruments, animation, gloves and radar tentacle. See section 5.2 of [Tripo’s terms](https://www.tripo3d.ai/terms) for the rights that apply to generated models.
 
 Run these commands from the project root with Node.js, npm, OpenSSL and tar.
 The local link preserves the licence comment layout in the release build.

@@ -21,9 +21,9 @@ const path = require('node:path')
     await page.goto('http://scene.test/')
     for(const [id,[,accent]] of Object.entries(worlds)){
       const images = await page.evaluate(async ([id,accent])=>{
-        const { world }=await import('./extra-world.js')
+        const { loadWorld }=await import('./extra-world.js')
         const canvas=document.createElement('canvas')
-        const draw=world(canvas,()=>{throw Error('Graphics context lost')},id)
+        const draw=(await loadWorld(id))(canvas,()=>{throw Error('Graphics context lost')})
         try {
           return [3840,480].map(width=>{
             canvas.width=width
