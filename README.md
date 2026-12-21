@@ -15,7 +15,7 @@
 
 [Still gallery preview](docs/gallery.png) · [Releases](https://build.maxwell.cloud/brent/chatgpt-desktop-extra/releases) · [Test runs](https://build.maxwell.cloud/brent/chatgpt-desktop-extra/actions)
 
-**154 appearances · 68 animated choices · 8 3D environments · x86-64 · [MIT](LICENSE)**
+**155 appearances · 69 animated choices · 9 3D environments · x86-64 · [MIT](LICENSE)**
 
 Pick a palette, put falling snow behind it and pin the models you use every day. Extra prepares a local copy of the desktop you already have. Your standard ChatGPT launcher stays available.
 
@@ -76,6 +76,7 @@ Already have the dependencies? Run `./extra.py --sandbox` directly from the chec
 | Tropical Lagoon | Three schools of fish, coral, a turtle and shifting patterns of light |
 | Cosy Study | A fire, bookshelves, window rain and steam from a mug |
 | Black Hole | A rotating disk, glowing arcs and distorted starlight |
+| Molt Run | Look through the worn brass canopy as three kinds of ships pass. Watch the radar flash under the pilot’s tentacle and the navigation globe respond to the co-pilot. |
 
 These are stylised scenes. All drawing runs locally. Browsing thumbnails does not load the 3D engine. The live preview and the conversation share one 3D renderer. Animated 3D needs WebGL2 with hardware acceleration. If the renderer stops, the gallery offers **Retry** and keeps the scene visible as a still. Choose **Compatibility** or **Static** to use a 4K still without loading the engine.
 

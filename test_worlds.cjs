@@ -5,7 +5,7 @@ const { fixture } = require('./test_render.cjs')
 const dir = process.env.EXTRA_ASSETS || 'dist'
 const gpu = process.env.EXTRA_GPU === '1'
 const ids = ['northern-lights-3d','snow-pines-3d','orbital-sunrise','ocean-dusk',
-  'rainy-city','tropical-lagoon','cosy-study','black-hole']
+  'rainy-city','tropical-lagoon','cosy-study','black-hole','molt-run']
 
 async function test(browser) {
   const { page,errors } = await fixture(browser,dir,{scene:'winter',renderer:'canvas'})
@@ -35,7 +35,7 @@ async function test(browser) {
   })
   await gallery()
   await filter()
-  assert.equal(await page.locator('[data-scene]').count(),8)
+  assert.equal(await page.locator('[data-scene]').count(),ids.length)
   await page.waitForFunction(()=>Array.from(document.querySelectorAll('[data-scene] img')).filter(i=>i.naturalWidth===480).length>=3)
   assert.equal(await engineRequests(),0,'3D imported during browsing')
   await choose(ids[0])
@@ -49,6 +49,9 @@ async function test(browser) {
     for(const id of ids){
       await choose(id)
       await ready('preview',id)
+      const models=await page.evaluate(()=>performance.getEntriesByType('resource')
+        .filter(e=>/extra-(flight|mantle|cargo|fittings)\.js$/.test(e.name)).length)
+      assert.equal(models,id==='molt-run'?4:0,'Load crew, traffic and cockpit assets only for Molt Run')
       await page.waitForFunction(()=>Array.from(contexts).filter(gl=>!gl.isContextLost()).length===1)
       const before=await page.evaluate(()=>drawn)
       await page.waitForFunction(n=>drawn>n+3,before)
@@ -145,7 +148,7 @@ async function test(browser) {
   await page.waitForFunction(()=>stage.querySelector('canvas')?.dataset.renderer==='canvas')
   assert.deepEqual(errors,[])
   await page.close()
-  console.log('PASS eight 3D choices, lazy loading, 4K posters, missing GPU and narrow layout'+
+  console.log('PASS nine 3D choices, lazy loading, 4K posters, missing GPU and narrow layout'+
     (gpu?', one context, animated worlds, diagnostics, snapshot races, screen changes, pause, loss and retry':''))
 }
 
