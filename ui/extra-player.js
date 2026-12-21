@@ -39,10 +39,10 @@ export function player(refresh) {
     item.fail = () => fail(canvas.getContext('webgl2')?.isContextLost()
       ? 'The graphics context was lost.' : 'The 3D renderer stopped.')
     message(item,'Loading 3D','Preparing the 3D scene…')
-    import('./extra-world.js').then(({world}) => {
+    import('./extra-world.js').then(({loadWorld}) => loadWorld(item.id)).then(world => {
       if (item !== current) return
       try {
-        item.shader = world(canvas,() => fail('The graphics context was lost.'),item.id,item.parts)
+        item.shader = world(canvas,() => fail('The graphics context was lost.'),item.parts)
         item.canvas = canvas
         message(item,'','')
       } catch {
