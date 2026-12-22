@@ -52,11 +52,11 @@ const surface=`
       float lamp=smoothstep(.52,.93,dye.r)*smoothstep(.12,.44,dye.g-dye.b);
       float lightPool=falloff((world.x-flyLight.x)*1.12)*flyLight.y;
       float window=smoothstep(-.65,.3,world.y);
-      vec3 tint=mix(vec3(.64,.60,.68),vec3(.77,.74,.77),window);
+      vec3 tint=mix(vec3(.32,.32,.4),vec3(.38,.41,.49),window);
       c*=tint;
       c+=cold*(.03+.11*edge)*max(0.,n.y)*falloff(world.x);
-      c+=flyTint*lightPool*(.19+.4*metal.g+.2*light+.38*edge);
-      c+=dye*(lamp*.76+glass*.88)*(.93+.07*sin(t*3.+world.x*7.));
+      c+=flyTint*lightPool*(.13+.25*metal.g+.14*light+.24*edge);
+      c+=dye*(lamp*.31+glass*.42)*(.93+.07*sin(t*3.+world.x*7.));
     #else
       c+=glass*dye*(.64+.14*sin(t*3.+world.y*8.));
     #endif

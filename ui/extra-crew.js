@@ -16,10 +16,29 @@ attribute vec3 joint;
 uniform mat4 bones[8];
 varying vec3 point,n;
 varying vec2 tex;
+#ifdef PELAGIC
+varying vec3 eye;
+#endif
 void main(){
   mat4 bind=bones[int(joint.x)]*(1.-joint.z)+bones[int(joint.y)]*joint.z;
   vec3 p=position;
   #ifdef PELAGIC
+    // Shorten the mantle above the harness. Move the stalks and gills
+    // with it, leaving the tentacles and their grip in the bind pose.
+    float side=sign(p.x);
+    vec3 centre=vec3(side*.263-.018,.42,.044);
+    eye=(p-centre)/.065;
+    if(abs(p.x)<.15)eye.z=-1.;
+    float outer=smoothstep(.12,.205,abs(p.x+.022));
+    float stalk=outer*smoothstep(.24,.36,p.y);
+    float tuft=outer*smoothstep(.09,.2,p.y);
+    vec3 dome=p;
+    dome.y-=.45*max(0.,p.y+.016);
+    dome.xz*=1.-.24*smoothstep(-.16,.02,p.y)+.36*smoothstep(.15,.45,p.y);
+    if(joint.y>=5.)dome=mix(dome,p,joint.z*smoothstep(.265,.36,abs(p.x)));
+    vec3 lifted=p-vec3(side*.065,.108,0.);
+    p=mix(dome,p-vec3(side*.041,.081,0.),tuft);
+    p=mix(p,lifted,stalk);
     float crest=smoothstep(-.13,.4,p.y);
     p.xz*=1.+.018*crest*sin(2.5*t+p.y*8.);
     p.x-=.051*smoothstep(.195,.258,p.x)*smoothstep(-.188,-.321,p.y);
@@ -37,6 +56,9 @@ uniform vec2 flyLight,course;
 uniform vec3 flyTint;
 varying vec3 point,n;
 varying vec2 tex;
+#ifdef PELAGIC
+varying vec3 eye;
+#endif
 void main(){
   vec3 N=normalize(n);
   vec3 dx=dFdx(point), dy=dFdy(point);
@@ -77,6 +99,29 @@ void main(){
   // Roll off reflections on the white ceramic plates under the sun.
   vec3 over=max(colour-.69,0.);
   colour=min(colour,.69)+over/(1.+over*3.2);
+  colour*=vec3(.61,.65,.73);
+  #ifdef PELAGIC
+    // Round, honey-coloured irises under a glossy dome.
+    vec2 q=eye.xy-vec2(.044,.012);
+    float r=length(q);
+    if(eye.z>.2 && r<.88){
+      vec3 iris=mix(vec3(.96,.49,.12),vec3(1.,.86,.4),.45-.6*q.y);
+      iris*=.42+.63*dye.g-.28*q.y+.065*sin(atan(q.y,q.x)*53.);
+      vec3 pupil=vec3(.018,.026,.065)+vec3(.08,.26,.32)*smoothstep(.05,.59,-q.y);
+      vec3 ball=mix(pupil,iris,smoothstep(.44,.51,length(q-vec2(.04,.055))));
+      ball*=1.-.77*smoothstep(.59,.8,r);
+      ball+=vec3(.21,.29,.39)*smoothstep(.14,.62,q.y+.46*q.x*q.x);
+      ball+=vec3(.87,.95,1.)*falloff(sq(length(q-vec2(-.17,.29))*7.));
+      ball+=vec3(.64,.89,1.)*falloff(length(q-vec2(.23,-.18))*16.);
+      ball+=flyTint*flash*.24*edge;
+      float blink=1.-smoothstep(.025,.15,abs(mod(t,5.3)-4.4));
+      float seam=abs(q.y-.06+.36*q.x*q.x);
+      vec3 skin=vec3(.024,.16,.21)*(.72+.64*q.y+.38*dye.g)+.17*key;
+      skin*=smoothstep(.016,.076,seam);
+      ball=mix(ball,skin,smoothstep(.72,.8,max(seam+blink*.8,r)));
+      colour=mix(colour,ball,smoothstep(.2,.48,eye.z)*(1.-smoothstep(.79,.88,r)));
+    }
+  #endif
   gl_FragColor=vec4(colour+dither(),1.);
 }`
 

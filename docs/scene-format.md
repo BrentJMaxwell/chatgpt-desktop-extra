@@ -40,7 +40,7 @@ The format, version, name and world are required. Start the name with a letter o
 | --- | --- |
 | `northern-lights-3d`, `snow-pines-3d`, `rainy-city`, `ocean-dusk` | `original`, `clear`, `mist`, `rain`, `snow`, `heavy`, `storm` |
 | `cosy-study` | `original`, `clear`, `rain`, `snow`, `storm` |
-| `orbital-sunrise`, `tropical-lagoon`, `black-hole`, `molt-run` | `original` |
+| `orbital-sunrise`, `tropical-lagoon`, `black-hole`, `molt-run` (Trade Run) | `original` |
 
 The optional environment accepts `camera` (fixed, drift, orbit, push or pointer), integer `amount` from 0 to 100, `weather`, `tint` (boolean) and `light` (original, dawn, day, dusk, night, local or schedule). For a schedule, give different local `sunrise` and `sunset` times in 24-hour HH:MM format. The defaults are 06:00 and 18:00.
 

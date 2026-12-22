@@ -97,7 +97,7 @@ export const display=`
         c+=mix(vec3(.98,.48,.1),vec3(1.,.09,.01),step(.14,p.y))*(bar+.17);
       }
     }
-    c*=.92+.08*sin(p.y*310.);
+    c*=.58+.06*sin(p.y*310.);
     c+=glass*vec3(.18,.26,.32)*falloff((p.y-.3+p.x*.29+r*r*.6)*14.);
     return mix(base,c+.23*base,glass);
   }`

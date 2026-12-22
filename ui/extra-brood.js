@@ -43,7 +43,7 @@ void main(){
   if(dye.g>1.)c=dye*(.54+.41*max(0.,N.y)+.18*edge);
   float flash=flyLight.y*falloff((point.x-flyLight.x)*.9);
   c+=flyTint*.84*flash*(.11+.43*edge+.17*max(0.,N.y));
-  gl_FragColor=vec4(c+dither(),1.);
+  gl_FragColor=vec4(.65*c+dither(),1.);
 }`
 const vertex=`
 attribute vec3 paint;
@@ -122,10 +122,10 @@ export function pilot(w,cabin){
   const bones=character(w,root,mantle,maps,1,true)
   const curl=pivot(bones[5],new T.Vector3(-.24,-.085,0))
   const motion=[-1,1].map((s,j)=>{
-    const eye=pivot(bones[1+j],new T.Vector3(s*.196,.285,0))
-    const gills=pivot(bones[3+j],new T.Vector3(s*.21,.209,0))
+    const eye=pivot(bones[1+j],new T.Vector3(s*.16,.19,0))
+    const gills=pivot(bones[3+j],new T.Vector3(s*.17,.14,0))
     return t=>{
-      eye(bones[0],.075*sin(t*.76+j),.27+.25*sin(t*.81+.4*j),s*.06*cos(t*1.6+j))
+      eye(bones[0],.09*sin(t*.76+j),.29+.12*sin(t*.81+.4*j),s*.1*cos(t*1.6+j))
       gills(bones[0],.1*sin(4.1*t+j),.18*sin(2.4*t),s*.056*sin(t*2.4))
     }
   })
@@ -155,7 +155,7 @@ export function pilot(w,cabin){
     curl(bones[0],.13*sin(t*1.6),-.27-.21*cos(t*1.49),-.18*sin(t*1.6))
     root.rotation.y=.04+.13*sin(t*.47-1)
     root.rotation.z=.043*sin(t*.79-1)
-    root.position.y=-.816+.027*sin(1.3*t-1)
+    root.position.y=-.68+.04*sin(1.3*t-1)
     root.updateMatrix()
     // Hold the hook on the moving stick in the swaying pilot's local space.
     inverse.copy(root.matrix).invert()

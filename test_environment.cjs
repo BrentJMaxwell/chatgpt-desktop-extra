@@ -38,13 +38,15 @@ async function graphics(page) {
     const checked=[]
     for(const id of Object.keys(worlds)){
       const canvas=document.createElement('canvas')
-      canvas.width=320;canvas.height=180
+      // Resolve the small instruments and eyes in the bottom fifth of Trade Run.
+      const width=id==='molt-run'?640:320, height=width*9/16
+      canvas.width=width;canvas.height=height
       const draw=(await loadWorld(id))(canvas,()=>{})
       const gl=canvas.getContext('webgl2')
-      const pixels=new Uint8Array(320*180*4)
+      const pixels=new Uint8Array(width*height*4)
       function render(options,time=8){
-        draw(time,320,180,'#5bdbea','','',conditions(id,options))
-        gl.readPixels(0,0,320,180,gl.RGBA,gl.UNSIGNED_BYTE,pixels)
+        draw(time,width,height,'#5bdbea','','',conditions(id,options))
+        gl.readPixels(0,0,width,height,gl.RGBA,gl.UNSIGNED_BYTE,pixels)
         if(gl.getError()!==gl.NO_ERROR)throw Error(id+' GL error')
         let total=0
         for(let i=0;i<pixels.length;i+=4)total+=pixels[i]+pixels[i+1]+pixels[i+2]
@@ -54,23 +56,24 @@ async function graphics(page) {
         const base=render({})
         if(!base)throw Error('Empty '+id)
         if(id==='molt-run'){
+          const pixel=(x,y)=>((height-1-y)*width+x)*4
           // The blue engines cross the upper window, then leave the frame.
           const exhaust=t=>{
             render({},t)
             let lit=0
-            for(let y=115;y<160;y++)for(let x=70;x<176;x++){
-              const i=4*(y*320+x)
+            for(let y=40;y<130;y++)for(let x=140;x<352;x++){
+              const i=pixel(x,y)
               if(pixels[i+2]>215 && pixels[i+1]>pixels[i]+35)lit++
             }
             return lit
           }
-          if(exhaust(7)<=exhaust(16)+10)throw Error('Missing Nautilus flyby')
+          if(exhaust(7)<=exhaust(16)+40)throw Error('Missing Nautilus flyby')
           // The Ray's red wings and the Orchard's glass tanks pass separately.
           function hull(t){
             render({},t)
             let wings=0,tanks=0
-            for(let y=31;y<76;y++)for(let x=112;x<199;x++){
-              const i=((179-y)*320+x)*4
+            for(let y=62;y<152;y++)for(let x=224;x<398;x++){
+              const i=pixel(x,y)
               const r=pixels[i],g=pixels[i+1],b=pixels[i+2]
               if(r>120&&r>2*g&&r>b*1.45)wings++
               if(b>150&&g>145&&g>r+32)tanks++
@@ -78,34 +81,47 @@ async function graphics(page) {
             return {wings,tanks}
           }
           const quiet=hull(16), ray=hull(19), orchard=hull(31)
-          if(ray.wings<quiet.wings+40||ray.wings<orchard.wings+40)
+          if(ray.wings<quiet.wings+160||ray.wings<orchard.wings+160)
             throw Error('Missing Ribbon Ray wings')
-          if(orchard.tanks<Math.max(ray.tanks,quiet.tanks)+45)
+          if(orchard.tanks<Math.max(ray.tanks,quiet.tanks)+180)
             throw Error('Missing Lantern Orchard tanks')
           // Check the ice seam on the near fragment before the Nautilus arrives.
           render({},5.4)
           let ice=0
-          for(let y=23;y<62;y++)for(let x=100;x<143;x++){
-            const i=((179-y)*320+x)*4
+          for(let y=46;y<124;y++)for(let x=200;x<286;x++){
+            const i=pixel(x,y)
             if(pixels[i+2]>100&&pixels[i+1]>pixels[i]+30&&pixels[i+2]>pixels[i]+60)ice++
           }
-          if(ice<4)throw Error('Missing mineral seam on close asteroid')
-          render({},7)
+          if(ice<16)throw Error('Missing mineral seam on close asteroid')
+          // The open eyes clear the smaller mantle, then disappear under the lids.
+          function amberEyes(t){
+            render({},t)
+            return [231,264].map(start=>{
+              let iris=0
+              for(let y=289;y<307;y++)for(let x=start;x<start+16;x++){
+                const i=pixel(x,y)
+                if(pixels[i]>120 && pixels[i]>pixels[i+2]+50 && pixels[i+1]>66)iris++
+              }
+              return iris
+            })
+          }
+          const shut=amberEyes(4.4), open=amberEyes(7)
+          if(open.some((count,i)=>count<shut[i]+10||count>34))throw Error('Check pilot eyes and blink')
           // The two brass gauges must clear the co-pilot's shoulder.
-          for(const top of [127,138]){
+          for(const top of [321,331]){
             let brass=0
-            for(let y=top;y<top+4;y++)for(let x=294;x<302;x++){
-              const i=((179-y)*320+x)*4
-              if(pixels[i]>100&&pixels[i]>pixels[i+2]+20)brass++
+            for(let y=top;y<top+4;y++)for(let x=437;x<445;x++){
+              const i=pixel(x,y)
+              if(pixels[i]>65&&pixels[i]>pixels[i+2]+10)brass++
             }
             if(brass<14)throw Error('Missing starboard gauge at '+top)
           }
           // Two magenta pigtails flank the visor at the poster pose.
-          for(const start of [207,256]){
+          for(const start of [354,390]){
             let strands=0
-            for(let y=84;y<112;y++)for(let x=start;x<start+21;x++){
-              const i=((179-y)*320+x)*4
-              if(pixels[i]>87 && pixels[i]>2*pixels[i+1] && pixels[i+2]>27)strands++
+            for(let y=286;y<323;y++)for(let x=start;x<start+19;x++){
+              const i=pixel(x,y)
+              if(pixels[i]>62 && pixels[i]>2*pixels[i+1] && pixels[i+2]>19)strands++
             }
             if(strands<44)throw Error('Missing navigator pigtail at '+start)
           }
@@ -114,11 +130,11 @@ async function graphics(page) {
           const earlier=pixels.slice()
           render({},17)
           let changed=0
-          for(let y=100;y<148;y++)for(let x=110;x<210;x++){
-            const i=4*(y*320+x)
+          for(let y=64;y<160;y++)for(let x=220;x<420;x++){
+            const i=pixel(x,y)
             if(Math.abs(pixels[i]-earlier[i])>20)changed++
           }
-          if(changed<480)throw Error('Space appears stationary between flybys')
+          if(changed<1920)throw Error('Space appears stationary between flybys')
 
           // The pilot's tap lights the radar. The co-pilot's silver forearm
           // moves up from the stick to the amber switch, then returns.
@@ -127,15 +143,16 @@ async function graphics(page) {
             const green=(x,y,width,height)=>{
               let sum=0
               for(let row=y;row<y+height;row++)for(let col=x;col<x+width;col++)
-                sum+=pixels[((179-row)*320+col)*4+1]
+                sum+=pixels[pixel(col,row)+1]
               return sum/(width*height)
             }
-            return {horizon:green(153,132,14,14),projector:green(154,98,12,11),
-              radar:green(123,128,22,22),panel:green(176,118,12,20),
-              frame:green(105,5,11,9),deck:green(114,167,26,9)}
+            return {horizon:green(314,325,12,12),projector:green(315,293,10,10),
+              radar:green(287,323,14,16),panel:green(330,318,8,11),
+              frame:green(236,2,32,16),deck:green(290,345,14,8),cabin:green(180,310,280,50)}
           }
           const idle=controls(1), tap=controls(2), select=controls(3), back=controls(5)
           const flyby=controls(7)
+          if(flyby.cabin>72)throw Error('Cabin too bright during flyby')
           if(flyby.frame<idle.frame+10||flyby.deck<idle.deck+10)
             throw Error('The passing convoy did not illuminate the canopy and switch panel')
           if(tap.radar<Math.max(idle.radar,select.radar)+30)throw Error('Radar did not respond')
