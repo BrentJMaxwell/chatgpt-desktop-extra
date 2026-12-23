@@ -1,3 +1,5 @@
+import { hexBloom } from './extra-hex.js'
+
 // Keep geometry in the original design coordinates, independent of backing resolution.
 const geometry = new WeakMap()
 const sizes = new WeakMap()
@@ -33,6 +35,7 @@ export function draw(canvas, scene, [, accent, base, glow], time, profile = 'qua
   const ctx = canvas.getContext('2d', {alpha: false})
   if (!ctx) return
   ctx.setTransform(physicalWidth / width, 0, 0, physicalHeight / height, 0, 0)
+  if (scene === 'hex-bloom') return hexBloom(ctx, width, height, time, base, glow, accent)
   const key = [width, height, accent, base, glow].join()
   let cached = geometry.get(canvas)
   if (cached?.key !== key) {

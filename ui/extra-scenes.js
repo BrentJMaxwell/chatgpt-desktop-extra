@@ -26,11 +26,16 @@ for (const [id, [name,accent,base,day]] of Object.entries(worlds)) {
   themes[id] = { name, category:'world', dark:[accent,base,'#eef4ff','#b5c2d7'],
     light:[day,'#f3f6fb','#142036','#445268'] }
 }
+themes['hex-bloom'] = {
+  name: 'Hex Bloom', category: 'scene', canvas: true,
+  dark: ['#ffed76', '#000000', '#f7f5ed', '#c4c1b8'],
+  light: ['#805900', '#faf9f5', '#211f1a', '#59564d']
+}
 Object.assign(themes, library)
 
 export function animated(id) {
   const theme = themes[id]
-  return id !== 'off' && (['original','world','gaming'].includes(theme.category) || !!theme.darkArt)
+  return id !== 'off' && (theme.canvas || ['original','world','gaming'].includes(theme.category) || !!theme.darkArt)
 }
 
 export async function svgFor(id, mode) {

@@ -1,5 +1,9 @@
 # Changelog
 
+**Unreleased**
+
+- Choose **Hex Bloom** in **Scenes** or **Background**. Tiny symbols light up along moving hexagons at the sides of the window.
+
 ## 0.7.0 · 21 December 2026
 
 - Choose **Molt Run** in **3D environments** to fly through an asteroid belt. A bioluminescent pilot and cybernetic co-pilot work the radar and navigation globe. Passing engines light up the oval canopy and the worn flight console. Watch the horizon tilt behind curved glass as the ship banks.
