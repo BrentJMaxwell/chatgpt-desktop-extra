@@ -10,11 +10,12 @@ import { bridge } from './extra-bridge.js'
 const flight=`
   uniform vec2 course, moonCentre;
   uniform vec2 bank;
+  vec2 skyCentre(){return course-vec2(0.,.069);}
   mat2 roll(){return mat2(bank.x,bank.y,-bank.y,bank.x);}
 `
 const system=`${flight}
 vec3 sky(vec3 ray){
-  vec2 p=transpose(roll())*(ray.xy/-ray.z-course);
+  vec2 p=transpose(roll())*(ray.xy/-ray.z-skyCentre());
   vec2 q=vec2(p.x,p.y-.27*p.x);
   float dust=fb(q*1.7)+.42*ridges(q*4.)+.18*fb(q*14.)+.09*fb(q*46.);
   float band=exp(-abs(q.y-.12+.18*(dust-.9))*6.);
@@ -113,6 +114,8 @@ function belt(w){
 }
 
 export function moltRun(w){
+  w.camera.fov=44
+  w.camera.updateProjectionMatrix()
   w.camera.position.z=6
   w.target.z=2.4
   const course=new T.Vector2(), bank=new T.Vector2(), moon=new T.Vector2()
@@ -124,7 +127,7 @@ export function moltRun(w){
     p=vec3((seed.xy-.5)*vec2(460.,245.),-190.);
     scale=.24+1.12*pow(seed.z,8.);
     if(length(p.xy/196.-vec2(.23,.19))<.161||length(p.xy/196.-moonCentre)<.027)scale=0.;
-    p.xy=roll()*p.xy+course*196.;
+    p.xy=roll()*p.xy+skyCentre()*196.;
     tint=vec4(.74,.86,1.,scale*(1.7+.45*sin(t*2.+seed.x*400.)));
   `, 'gl_FragColor=tint*exp(-r*5.);')
   stars.material.vertexShader=flight+stars.material.vertexShader
@@ -151,13 +154,14 @@ export function moltRun(w){
     course.set(.069*Math.sin(.23*t),.034*Math.sin(.37*t))
     moon.set(.23-.235*Math.cos(t*.12-.42),.19+.116*Math.sin(t*.12-.42))
     const aspect=w.camera.aspect
-    const size=Math.min(1,aspect/1.56)
-    cabin.scale.x=size
-    cabin.scale.y=.2+.8*size
-    cabin.position.y=-1.53*(1-cabin.scale.y)
+    // The pilots occupy the bottom fifth. Keep the controls in the same
+    // space as the crew, shrinking them together for portrait windows.
+    const size=Math.min(1,aspect/.81)
+    cabin.scale.setScalar(.38*size)
+    cabin.position.set(0,-1.055-.43*(1-size),1.11+.68*(1-size))
     rocks(t)
     ships(t)
-    const controls=consoleMotion(t)
+    const controls=consoleMotion(t,Math.min(1,aspect/1.56))
     helm(t,controls)
     nav(t,controls)
   }

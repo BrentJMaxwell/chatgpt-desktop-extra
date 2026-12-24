@@ -1,5 +1,10 @@
 # Changelog
 
+**Unreleased**
+
+- Molt Run is now **Trade Run**. Your favourites and scene settings carry over.
+- The pilots and dimmer dashboard sit in the bottom fifth of the closer view. The pilot has a smaller, rounder body and amber eyes that blink.
+
 ## 0.7.0 · 21 December 2026
 
 - Choose **Molt Run** in **3D environments** to fly through an asteroid belt. A bioluminescent pilot and cybernetic co-pilot work the radar and navigation globe. Passing engines light up the oval canopy and the worn flight console. Watch the horizon tilt behind curved glass as the ship banks.

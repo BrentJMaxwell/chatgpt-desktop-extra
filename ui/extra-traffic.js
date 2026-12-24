@@ -77,7 +77,7 @@ export function convoy(w){
     const yaw=side===1?0:Math.PI
     const u=time-7
     shell.visible=Math.abs(u)<5
-    shell.position.set(side*(u*5.85-1.15),4.43-.27*u,-17-.92*u)
+    shell.position.set(side*(u*5.85-1.15),3.48-.27*u,-17-.92*u)
     shell.rotation.set(.28+.15*Math.sin(u),yaw+.26+.09*u,-.08,'YXZ')
     const v=time-19
     ray.visible=wing.visible=Math.abs(v)<3.2
