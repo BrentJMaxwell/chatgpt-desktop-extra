@@ -113,6 +113,24 @@ revision to `main` by pull request. Check the final tree and both Gitea jobs on
 6. Check the public notes, latest version, tag target and download checksums. If a request times out, check Gitea before retrying.
 7. An Arch User Repository submission needs separate approval and verified ownership. Submit only the recipe files there.
 
+## GitHub release mirror
+
+Publish on Gitea first. Attach the package, recipe ZIP and any additional files.
+Attach `SHA256SUMS` last. List every other file in it and use simple filenames
+with letters, digits, dots, underscores and hyphens. Keep published tags and files stable.
+
+Each hour, [GitHub Actions](.github/workflows/mirror.yml) checks for missing releases.
+It copies the tag, title, notes, prerelease flag and files. It publishes the draft
+only after GitHub reports matching file digests. Published releases stay unchanged.
+Keep Actions enabled. Check for disabled schedules after long periods without activity.
+
+For a missed release, open **Actions**, select **Auto: Mirror Gitea releases**
+and choose **Run workflow** on `main`. Check the logs and any existing draft first.
+A matching partial draft resumes. A failed release leaves the job red while other releases continue.
+For a mismatch, compare the draft with the source manifest. Preserve the draft and
+get approval before replacing damaged files. Never move an existing tag.
+Compare the public downloads with Gitea after recovery.
+
 ## Where to look
 
 - [extra.py](extra.py) prepares the cache and checks profile locks. [recovery.py](recovery.py) handles startup guidance.
