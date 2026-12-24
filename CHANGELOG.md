@@ -1,6 +1,6 @@
 # Changelog
 
-**Unreleased**
+## 0.8.0 · 24 December 2026
 
 - Molt Run is now **Trade Run**. Your favourites and scene settings carry over.
 - Sit between the pilots in a dimmer cockpit. The navigator wears a curved visor. The little pilot watches the traffic and occasionally glances back at you.
