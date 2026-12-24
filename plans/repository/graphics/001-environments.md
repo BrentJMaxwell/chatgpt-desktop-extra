@@ -2,7 +2,7 @@
 
 Status: Done
 Owner: Project maintainer
-Updated: 2026-12-24
+Updated: 2026-12-25
 
 ## Why
 
@@ -25,6 +25,10 @@ or use their own model while keeping existing themes and preferences usable.
 - [x] Add Hex Bloom as a Canvas scene. Check its light and dark palettes, gallery preview, motion controls and static view.
 - [x] Add a fading mouse highlight and blur the mesh behind open side panels. Test panel resizing, reduced motion and both renderers.
 - [x] Accelerate Hex Bloom with WebGL2 and add Hex Pulse. Check that each wave keeps one randomly selected colour. Check the narrower band and verify intervals of 20 to 40 seconds, averaging 30 seconds. Check Canvas fallback and frame timing at both display sizes.
+
+### Unreleased
+
+- [x] Blur the hex mesh behind both panels while preserving moving colour and sharp text. Check both palettes and zero blur.
 
 ## Done when
 
