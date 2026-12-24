@@ -1,5 +1,6 @@
 import * as T from './extra-three.js'
 import { mesh } from './extra-space.js'
+import { fitSkull, portrait } from './extra-portrait.js'
 
 // Only bundled assets have maps. Keep local GLB imports geometry only.
 export async function textures({atlas,normal,material}){
@@ -16,9 +17,6 @@ attribute vec3 joint;
 uniform mat4 bones[8];
 varying vec3 point,n;
 varying vec2 tex;
-#ifdef PELAGIC
-varying vec3 eye;
-#endif
 void main(){
   mat4 bind=bones[int(joint.x)]*(1.-joint.z)+bones[int(joint.y)]*joint.z;
   vec3 p=position;
@@ -26,9 +24,6 @@ void main(){
     // Shorten the mantle above the harness. Move the stalks and gills
     // with it, leaving the tentacles and their grip in the bind pose.
     float side=sign(p.x);
-    vec3 centre=vec3(side*.263-.018,.42,.044);
-    eye=(p-centre)/.065;
-    if(abs(p.x)<.15)eye.z=-1.;
     float outer=smoothstep(.12,.205,abs(p.x+.022));
     float stalk=outer*smoothstep(.24,.36,p.y);
     float tuft=outer*smoothstep(.09,.2,p.y);
@@ -44,6 +39,15 @@ void main(){
     p.x-=.051*smoothstep(.195,.258,p.x)*smoothstep(-.188,-.321,p.y);
     p.z+=.036*smoothstep(-.19,-.39,p.y);
     p.x+=.012*sin(t*2.+p.y*11.+p.z*7.)*smoothstep(.12,.48,-p.y);
+    if((joint.y==1.||joint.y==2.)&&joint.z>.4&&abs(position.x)>.18){
+      // Blend the end of each stalk into the centre of its eye.
+      float neck=smoothstep(.32,.384,position.y);
+      vec3 centre=vec3(side*.198-.018,.312,.028);
+      vec3 offset=position-vec3(side*.263-.018,.42,.044);
+      vec3 tip=centre+vec3(offset.x*.26,min(0.,offset.y*.39),offset.z*.2);
+      p=mix(p,tip,neck);
+      bind=(1.-neck)*bind+neck*bones[int(joint.y)];
+    }
   #endif
   point=(modelMatrix*bind*vec4(p,1.)).xyz;
   n=normalMatrix*mat3(bind)*normal*mat3(viewMatrix);
@@ -56,9 +60,6 @@ uniform vec2 flyLight,course;
 uniform vec3 flyTint;
 varying vec3 point,n;
 varying vec2 tex;
-#ifdef PELAGIC
-varying vec3 eye;
-#endif
 void main(){
   vec3 N=normalize(n);
   vec3 dx=dFdx(point), dy=dFdy(point);
@@ -100,28 +101,8 @@ void main(){
   vec3 over=max(colour-.69,0.);
   colour=min(colour,.69)+over/(1.+over*3.2);
   colour*=vec3(.61,.65,.73);
-  #ifdef PELAGIC
-    // Round, honey-coloured irises under a glossy dome.
-    vec2 q=eye.xy-vec2(.044,.012);
-    float r=length(q);
-    if(eye.z>.2 && r<.88){
-      vec3 iris=mix(vec3(.96,.49,.12),vec3(1.,.86,.4),.45-.6*q.y);
-      iris*=.42+.63*dye.g-.28*q.y+.065*sin(atan(q.y,q.x)*53.);
-      vec3 pupil=vec3(.018,.026,.065)+vec3(.08,.26,.32)*smoothstep(.05,.59,-q.y);
-      vec3 ball=mix(pupil,iris,smoothstep(.44,.51,length(q-vec2(.04,.055))));
-      ball*=1.-.77*smoothstep(.59,.8,r);
-      ball+=vec3(.21,.29,.39)*smoothstep(.14,.62,q.y+.46*q.x*q.x);
-      ball+=vec3(.87,.95,1.)*falloff(sq(length(q-vec2(-.17,.29))*7.));
-      ball+=vec3(.64,.89,1.)*falloff(length(q-vec2(.23,-.18))*16.);
-      ball+=flyTint*flash*.24*edge;
-      float blink=1.-smoothstep(.025,.15,abs(mod(t,5.3)-4.4));
-      float seam=abs(q.y-.06+.36*q.x*q.x);
-      vec3 skin=vec3(.024,.16,.21)*(.72+.64*q.y+.38*dye.g)+.17*key;
-      skin*=smoothstep(.016,.076,seam);
-      ball=mix(ball,skin,smoothstep(.72,.8,max(seam+blink*.8,r)));
-      colour=mix(colour,ball,smoothstep(.2,.48,eye.z)*(1.-smoothstep(.79,.88,r)));
-    }
-  #endif
+  colour*=.76;
+  colour+=vec3(.99,.47,.25)*pow(key,3.)*(.085+.31*edge);
   gl_FragColor=vec4(colour+dither(),1.);
 }`
 
@@ -148,7 +129,10 @@ export function geometry({vertices,triangles},rigged=false){
 
 export function character(w,cabin,asset,maps,unit=1,alien=false){
   const geo=geometry(asset,true)
-  if(!alien)geo.translate(0,-.36,-.019)
+  if(!alien){
+    fitSkull(geo)
+    geo.translate(0,-.36,-.019)
+  }
   geo.scale(unit,unit,unit)
   const bones=Array.from({length:8},()=>new T.Matrix4())
   // Lighting presets add uniforms lazily. Inherit those updates while each
@@ -162,6 +146,7 @@ export function character(w,cabin,asset,maps,unit=1,alien=false){
   const defines=alien?{PELAGIC:1}:{}
   const obj=mesh(w,geo,fragment,{side:T.DoubleSide,uniforms,defines},vertex,cabin)
   obj.frustumCulled=false
+  if(!alien)portrait(w,cabin,bones[1],unit)
   return bones
 }
 

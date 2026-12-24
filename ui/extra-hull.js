@@ -67,7 +67,7 @@ const surface=`
       c=mix(c,vec3(.26,.24,.36),clamp(-world.z*.0045,0.,.7));
     #endif
     #ifdef HELM
-      c=instrumentLight(c);
+      c=instrumentLight(c)*.66;
     #endif
     gl_FragColor=vec4(c,1.);
   }`

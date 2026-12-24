@@ -18,6 +18,7 @@ or use their own model while keeping existing themes and preferences usable.
 - [x] 0.6.0 · Add a local scene library with validated model import and export.
 - [x] 0.7.0 · Add Molt Run with two remeshed crew members, three passing ship designs and rotating mineral fragments. Fit the remeshed canopy and console around the crew. Link the curved gauges and cockpit lighting to the flight.
 - [x] Rename Molt Run to Trade Run while retaining the saved scene ID. Bring the planet and traffic closer, lower and dim the cockpit, and give the smaller pilot blinking eyes.
+- [x] Move the view between the pilots, shape the navigator’s face and visor for close viewing, and turn the pilot’s eyes towards the window between glances back.
 - [x] Add Hex Bloom as a Canvas scene. Check its light and dark palettes, gallery preview, motion controls and static view.
 
 ## Done when

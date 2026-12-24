@@ -78,7 +78,7 @@ Already have the dependencies? Run `./extra.py --sandbox` directly from the chec
 | Tropical Lagoon | Three schools of fish, coral, a turtle and shifting patterns of light |
 | Cosy Study | A fire, bookshelves, window rain and steam from a mug |
 | Black Hole | A rotating disk, glowing arcs and distorted starlight |
-| Trade Run | Watch three ships pass a ringed planet above the dimly lit cockpit. The little pilot blinks and taps the radar with a tentacle. |
+| Trade Run | Sit between the pilots as three ships pass a ringed planet. Watch the navigator turn in her blue visor and the little pilot sneak a glance back at you. |
 
 These are stylised scenes. All drawing runs locally. Browsing thumbnails does not load the 3D engine. The live preview and the conversation share one 3D renderer. Animated 3D needs WebGL2 with hardware acceleration. If the renderer stops, the gallery offers **Retry** and keeps the scene visible as a still. Choose **Compatibility** or **Static** to use a 4K still without loading the engine.
 

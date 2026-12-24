@@ -88,7 +88,7 @@ export function navigator(w,cabin){
   const left=arm(bones,-1,4),right=arm(bones,1,6)
   const select=glove(w,cabin,-1), throttle=glove(w,cabin,1)
   const outside=new T.Vector3(2.43,-1.027,1.66)
-  return (t,{right:grip,key,reach})=>{
+  return (t,{right:grip,key,reach,dashY})=>{
     // The gaze leads each reach. Shoulders follow, then the hair settles.
     const gaze=Math.exp(-(((t%11-3.02)/1.08)**4))
     const glance=Math.exp(-(((t%11-8.94)/1.21)**4))
@@ -97,7 +97,9 @@ export function navigator(w,cabin){
     body.rotation.set(-.054-.091*reach,.072+.135*glance+.088*reach,.032*sin(.78*t)+.049*reach)
     body.updateMatrix()
     bones[0].copy(body.matrix)
-    head(bones[0],-.028-.33*gaze+.051*sin(t*1.63),-.23+.62*gaze+.96*glance+.09*sin(.88*t),-.052*glance+.024*cos(t))
+    const inward=.21+.22*Math.max(0,1.56-w.camera.aspect)
+    const look=inward+(.45-inward)*gaze+(.73-inward)*glance
+    head(bones[0],-.028-.33*gaze+.051*sin(t*1.63),look+.09*sin(.88*t),-.052*glance+.024*cos(t))
     const lag=.27*(glance-Math.exp(-(((t%11-9.18)/1.21)**4)))
     for(let i=0;i<2;i++){
       const side=2*i-1
@@ -105,6 +107,7 @@ export function navigator(w,cabin){
         .068*cos(t*1.55+i)+side*(.064+.043*sin(2.31*t))+lag)
     }
     left(select(grip,key,reach))
+    outside.y=-1.027+dashY
     right(throttle(outside,key,0))
   }
 }
