@@ -1,10 +1,40 @@
 const { chromium } = require('playwright')
 const assert = require('node:assert/strict')
 const path = require('node:path')
+const {fixture} = require('./test_render.cjs')
+
+async function checkHex(browser) {
+  const {page,errors}=await fixture(browser,process.env.EXTRA_ASSETS || 'dist',{scene:'hex-bloom',renderer:'gpu'})
+  const pixels=()=>page.evaluate(()=>stage.querySelector('canvas').toDataURL())
+  await page.waitForFunction(()=>framesPainted>2)
+  const moving=await pixels()
+  await page.waitForTimeout(250)
+  assert(await pixels() !== moving,'Hex Bloom did not animate')
+  await page.emulateMedia({reducedMotion:'reduce'})
+  await page.waitForFunction(()=>document.querySelector('[data-motion]').hidden)
+  const paused=await pixels()
+  await page.waitForTimeout(250)
+  assert(await pixels() === paused,'Hex Bloom ignored reduced motion')
+  await page.click('#extra-toggle')
+  await page.fill('[type=search]','Hex Bloom')
+  assert.equal(await page.locator('[data-scene="hex-bloom"] canvas').count(),1)
+  assert(await page.locator('[name=renderer]').isHidden())
+  const blend=()=>page.locator('#extra-stage').evaluate(el=>getComputedStyle(el).mixBlendMode)
+  await page.evaluate(()=>document.documentElement.removeAttribute('data-theme'))
+  assert.equal(await blend(),'lighten')
+  await page.evaluate(()=>document.documentElement.dataset.theme='light')
+  assert.equal(await blend(),'darken')
+  await page.waitForFunction(()=>stage.querySelector('canvas').getContext('2d').getImageData(0,0,1,1).data[0]>200)
+  await page.selectOption('[name=background]','off')
+  assert(await page.locator('#extra-stage').isHidden())
+  assert.deepEqual(errors,[])
+  await page.close()
+}
 
 ;(async () => {
   const browser = await chromium.launch({ executablePath: process.env.CHROMIUM })
   try {
+    await checkHex(browser)
     const page = await browser.newPage({ viewport: { width: 1200, height: 800 } })
     const errors = []
     page.on('pageerror', (e) => {
@@ -26,7 +56,7 @@ const path = require('node:path')
     await page.click('#extra-toggle')
     await page.waitForTimeout(300)
     const count = () => page.locator('[data-scene]').count()
-    assert.equal(await count(), 155)
+    assert.equal(await count(), 156)
     const select = (id) => page.click('[data-scene="' + id + '"]')
     await select('cde-honu-lagoon')
     await page.waitForTimeout(500)
@@ -100,7 +130,7 @@ const path = require('node:path')
       return [Object.keys(themes).filter(animated).length, failure]
     })
 
-    assert.deepEqual(info, [69, []])
+    assert.deepEqual(info, [70, []])
     await select('off')
     assert.equal(await page.locator('[data-extra-palette],[data-extra-theme]').count(), 0)
     assert.equal(errors.length, 0)
@@ -110,7 +140,7 @@ const path = require('node:path')
     assert(await page.locator('[name=speed]').isDisabled())
     await page.click('[data-reset]')
     assert.equal(await page.textContent('#extra-panel strong'), 'Northern lights')
-    console.log('All 155 theme choices passed in both modes')
+    console.log('All 156 theme choices passed in both modes')
   } finally {
     await browser.close()
   }

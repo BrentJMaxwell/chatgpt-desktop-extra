@@ -15,7 +15,7 @@
 
 [Still gallery preview](docs/gallery.png) · [Releases](https://build.maxwell.cloud/brent/chatgpt-desktop-extra/releases) · [Test runs](https://build.maxwell.cloud/brent/chatgpt-desktop-extra/actions)
 
-**155 appearances · 69 animated choices · 9 3D environments · x86-64 · [MIT](LICENSE)**
+**156 appearances · 70 animated choices · 9 3D environments · x86-64 · [MIT](LICENSE)**
 
 Pick a palette, put falling snow behind it and pin the models you use every day. Extra prepares a local copy of the desktop you already have. Your standard ChatGPT launcher stays available.
 
@@ -64,6 +64,8 @@ Already have the dependencies? Run `./extra.py --sandbox` directly from the chec
 
 **Themes.** Press <kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>,</kbd> or click **✦**. Choose a thumbnail for a live preview. Try **Nord** with **Snow Pines**, then change **Background** to **None** to keep only the colours. Click **☆ Save** to find it under **Favourites**. Changes apply immediately. Select **System** to return to the desktop appearance.
 
+**Hex Bloom.** Search for **Hex Bloom** in **Scenes**. Waves of tiny characters trace a shifting hexagonal mesh. Try dark mode for gold highlights on black or light mode for warm paper. Increase **Backdrop** for a stronger pattern. You can also choose **Hex Bloom** under **Background** to keep your current palette.
+
 **3D environments.** Select **3D environments** in the collection list or pair a palette with a 3D scene under **Background**. Choose **Expand** to see the scene across the window. Press Escape to return to the gallery. Press it again to close the gallery.
 
 | Scene | Details to look for |
@@ -107,12 +109,12 @@ Rendering controls the cost of animation. Changes apply immediately and persist 
 
 | Setting | What it does |
 | --- | --- |
-| **Quality** (default) | Draws the originals and live 3D scenes at the window’s physical pixel size. Vector scenes such as Snow Pines keep their native animation timing. |
+| **Quality** (default) | Draws Hex Bloom, the originals and live 3D scenes at the window’s physical pixel size. Vector scenes such as Snow Pines keep their native animation timing. |
 | Balanced | Limits canvas width to 1,600 pixels. Targets 15 frames per second, 10 on battery when detected and 8 during input or scrolling. |
 | Efficiency | Limits canvas width to 960 pixels and targets 8 frames per second. |
 | Static | Keeps the artwork still. |
 
-For the originals and live 3D scenes, **Quality motion** changes how often Extra draws a frame. All three options keep the same detail and animation speed.
+For Hex Bloom, the originals and live 3D scenes, **Quality motion** changes how often Extra draws a frame. All three options keep the same detail and animation speed.
 
 - **Display synchronised** (default) follows the display up to 60 frames per second. This uses the most power.
 - **Smooth** draws every second frame of that schedule. On a 60 Hz display it draws 30 frames per second.

@@ -4,6 +4,7 @@
 
 - Molt Run is now **Trade Run**. Your favourites and scene settings carry over.
 - The pilots and dimmer dashboard sit in the bottom fifth of the closer view. The pilot has a smaller, rounder body and amber eyes that blink.
+- Choose **Hex Bloom** in **Scenes** or **Background**. Tiny symbols light up along moving hexagons at the sides of the window.
 
 ## 0.7.0 · 21 December 2026
 

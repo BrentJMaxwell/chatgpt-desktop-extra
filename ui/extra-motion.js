@@ -140,7 +140,7 @@ export function motion(stage, preview, draw) {
         shadow.replaceChildren()
         view.canvas = null
         view.animations = []
-      } else if (themes[id].category === 'original') {
+      } else if (themes[id].category === 'original' || themes[id].canvas) {
         view.animations = []
         if (gpu) {
           try { mount(true) } catch { fallback() }
