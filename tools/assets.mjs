@@ -8,7 +8,7 @@ mkdirSync(dest, { recursive: true })
 for (const file of ['desktop-extra.js','desktop-extra.css','models.js',
     ...['scenes','motion','aurora','gpu','metrics','draw','hex','player','world','three','field',
       'space','pines','horizon','orbital','singularity','winter','ocean','lagoon','city','study',
-      'molt','traffic','cargo','hull','fittings','instruments','bridge','brood','mantle','crew','navigator','flight',
+      'molt','traffic','cargo','hull','fittings','instruments','bridge','brood','mantle','crew','navigator','portrait','flight',
       'environment','weather','conditions','controls','camera','binary','mesh','pack','store','object','collection','local','panel']
       .map(name=>'extra-'+name+'.js')]) {
   copyFileSync(new URL('../ui/' + file, import.meta.url), join(dest, file))

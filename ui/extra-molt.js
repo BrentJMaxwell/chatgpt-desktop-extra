@@ -144,7 +144,8 @@ export function moltRun(w){
   w.u.flyLight={value:new T.Vector2()}
   w.inBridge=true
   const helm=pilot(w,cabin), nav=navigator(w,cabin)
-  const consoleMotion=bridge(w,cabin)
+  const dash=group(cabin,0,0,0)
+  const consoleMotion=bridge(w,dash)
   w.inBridge=false
   belt(w)
   const ships=convoy(w), rocks=fragments(w)
@@ -154,14 +155,18 @@ export function moltRun(w){
     course.set(.069*Math.sin(.23*t),.034*Math.sin(.37*t))
     moon.set(.23-.235*Math.cos(t*.12-.42),.19+.116*Math.sin(t*.12-.42))
     const aspect=w.camera.aspect
-    // The pilots occupy the bottom fifth. Keep the controls in the same
-    // space as the crew, shrinking them together for portrait windows.
-    const size=Math.min(1,aspect/.81)
-    cabin.scale.setScalar(.38*size)
-    cabin.position.set(0,-1.055-.43*(1-size),1.11+.68*(1-size))
+    // Keep the eye stalk and visor at the edges as the window changes shape.
+    // Scale about the camera so the bridge stays in front of the canopy.
+    const distance=2.16
+    const gap=distance*16/9/aspect
+    const scale=Math.min(1,4.65/(gap+2.32))
+    const height=.18+(gap-distance)*(gap>distance?.36:.14)
+    cabin.scale.setScalar(scale)
+    cabin.position.set(0,-scale*height,6-scale*(gap+2.32))
+    dash.position.y=Math.min(0,Math.max(-.53,height+.55-(gap+1.15)*.362))
     rocks(t)
     ships(t)
-    const controls=consoleMotion(t,Math.min(1,aspect/1.56))
+    const controls=consoleMotion(t,aspect*.685)
     helm(t,controls)
     nav(t,controls)
   }

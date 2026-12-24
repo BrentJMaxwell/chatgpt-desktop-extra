@@ -29,6 +29,27 @@ async function clock() {
   assert.equal(conditions('tropical-lagoon',{weather:'snow'}).weather,'original')
 }
 
+async function navigatorProfile() {
+  const {portrait}=await import('./ui/extra-portrait.js')
+  const {Group,Matrix4}=await import('./ui/extra-three.js')
+  const head=new Group()
+  portrait({u:{}},head,new Matrix4(),1)
+  // At the centre of the mouth, find the darkest crease and the highest
+  // projection above it. The lip should rise vertically before it rolls back.
+  const {uv,paint,position}=head.children[0].geometry.attributes
+  const lips=[]
+  for(let i=0;i<uv.count;i++){
+    if(Math.abs(uv.getX(i))<.01 && paint.getX(i)>.5){
+      lips.push({y:uv.getY(i),light:paint.getY(i),depth:Math.hypot(position.getX(i),position.getZ(i))})
+    }
+  }
+  assert(lips.length,'Missing lip surface')
+  const seam=lips.reduce((a,b)=>a.light<b.light?a:b)
+  const upper=lips.filter(p=>p.y>=seam.y)
+  const peak=upper.reduce((a,b)=>a.depth>b.depth?a:b)
+  assert(upper.at(-1).y-seam.y>12 && peak.y-seam.y>5,'Upper lip points down or is too thin')
+}
+
 async function graphics(page) {
   // Same timestamp for each pair isolates configuration changes from animation.
   const checked=await page.evaluate(async()=>{
@@ -38,7 +59,7 @@ async function graphics(page) {
     const checked=[]
     for(const id of Object.keys(worlds)){
       const canvas=document.createElement('canvas')
-      // Resolve the small instruments and eyes in the bottom fifth of Trade Run.
+      // Resolve the iris and visor at opposite edges of Trade Run.
       const width=id==='molt-run'?640:320, height=width*9/16
       canvas.width=width;canvas.height=height
       const draw=(await loadWorld(id))(canvas,()=>{})
@@ -93,38 +114,39 @@ async function graphics(page) {
             if(pixels[i+2]>100&&pixels[i+1]>pixels[i]+30&&pixels[i+2]>pixels[i]+60)ice++
           }
           if(ice<16)throw Error('Missing mineral seam on close asteroid')
-          // The open eyes clear the smaller mantle, then disappear under the lids.
-          function amberEyes(t){
+          // A thin amber crescent faces the window. The iris turns back only
+          // during short glances. A blink crosses the third cycle's first glance.
+          function iris(t){
             render({},t)
-            return [231,264].map(start=>{
-              let iris=0
-              for(let y=289;y<307;y++)for(let x=start;x<start+16;x++){
-                const i=pixel(x,y)
-                if(pixels[i]>120 && pixels[i]>pixels[i+2]+50 && pixels[i+1]>66)iris++
-              }
-              return iris
-            })
-          }
-          const shut=amberEyes(4.4), open=amberEyes(7)
-          if(open.some((count,i)=>count<shut[i]+10||count>34))throw Error('Check pilot eyes and blink')
-          // The two brass gauges must clear the co-pilot's shoulder.
-          for(const top of [321,331]){
-            let brass=0
-            for(let y=top;y<top+4;y++)for(let x=437;x<445;x++){
-              const i=pixel(x,y)
-              if(pixels[i]>65&&pixels[i]>pixels[i+2]+10)brass++
+            let amber=0
+            for(let y=150;y<290;y++)for(let x=24;x<128;x++){
+              const i=pixel(x,y), r=pixels[i],g=pixels[i+1],b=pixels[i+2]
+              if(r>112&&g>.46*r&&g<.91*r&&b<.69*g)amber++
             }
-            if(brass<14)throw Error('Missing starboard gauge at '+top)
+            return amber
           }
-          // Two magenta pigtails flank the visor at the poster pose.
-          for(const start of [354,390]){
-            let strands=0
-            for(let y=286;y<323;y++)for(let x=start;x<start+19;x++){
-              const i=pixel(x,y)
-              if(pixels[i]>62 && pixels[i]>2*pixels[i+1] && pixels[i+2]>19)strands++
+          for(const t of [12.6,27.9,49.2]){
+            if(iris(t)<Math.max(220,3*iris(t-1.5),3*iris(t+1.8)))throw Error('Missing pilot glance at '+t)
+          }
+          if(iris(121)>30||iris(120.7)<220||iris(121.25)<220)throw Error('Check pilot blink')
+          function visor(t,x,y){
+            render({},t)
+            let lights=0
+            for(let row=y;row<y+45;row++)for(let col=x;col<x+80;col++){
+              const i=pixel(col,row), r=pixels[i],g=pixels[i+1],b=pixels[i+2]
+              if(b>145&&g>r+50&&b>r+65)lights++
             }
-            if(strands<44)throw Error('Missing navigator pigtail at '+start)
+            return lights
           }
+          if(visor(3,450,245)<15||visor(3,524,216)>10||visor(9,524,216)<32)
+            throw Error('Navigator visor did not turn from the console to the window')
+          render({},7)
+          let strands=0
+          for(let y=168;y<325;y++)for(let x=565;x<640;x++){
+            const i=pixel(x,y)
+            if(pixels[i]>62 && pixels[i]>2*pixels[i+1] && pixels[i+2]>19)strands++
+          }
+          if(strands<1800)throw Error('Missing navigator pigtail')
           render({},16)
           // Between flybys, sample only the sky through the fixed canopy.
           const earlier=pixels.slice()
@@ -136,8 +158,7 @@ async function graphics(page) {
           }
           if(changed<1920)throw Error('Space appears stationary between flybys')
 
-          // The pilot's tap lights the radar. The co-pilot's silver forearm
-          // moves up from the stick to the amber switch, then returns.
+          // Only the top of the console and its projector clear the new crop.
           function controls(t){
             render({},t)
             const green=(x,y,width,height)=>{
@@ -146,21 +167,18 @@ async function graphics(page) {
                 sum+=pixels[pixel(col,row)+1]
               return sum/(width*height)
             }
-            return {horizon:green(314,325,12,12),projector:green(315,293,10,10),
-              radar:green(287,323,14,16),panel:green(330,318,8,11),
-              frame:green(236,2,32,16),deck:green(290,345,14,8),cabin:green(180,310,280,50)}
+            return {projector:green(300,305,40,33),base:green(307,337,25,13),
+              frame:green(230,2,35,13),deck:green(189,343,91,17),cabin:green(90,293,460,67)}
           }
-          const idle=controls(1), tap=controls(2), select=controls(3), back=controls(5)
+          const idle=controls(1), before=controls(2), select=controls(3), back=controls(5)
           const flyby=controls(7)
           if(flyby.cabin>72)throw Error('Cabin too bright during flyby')
           if(flyby.frame<idle.frame+10||flyby.deck<idle.deck+10)
-            throw Error('The passing convoy did not illuminate the canopy and switch panel')
-          if(tap.radar<Math.max(idle.radar,select.radar)+30)throw Error('Radar did not respond')
-          for(const instrument of ['horizon','projector']){
-            if(select[instrument]<Math.max(tap[instrument],back[instrument])+25)
-              throw Error('No response to course selection on '+instrument)
+            throw Error('The passing convoy did not illuminate the canopy and dashboard')
+          for(const part of ['projector','base']){
+            if(select[part]<Math.max(before[part],back[part])+20)
+              throw Error('No response to course selection on '+part)
           }
-          if(select.panel<Math.max(tap.panel,back.panel)+15)throw Error('Missing reach to navigation switch')
         }
         const compare=options=>{
           if(render(options)===base)throw Error('No visible change '+id+JSON.stringify(options))
@@ -239,6 +257,7 @@ async function controls(browser) {
 }
 ;(async()=>{
   await clock()
+  await navigatorProfile()
   const browser=await chromium.launch({executablePath:process.env.CHROMIUM,
     args:gpu?['--enable-gpu','--use-gl=angle','--use-angle=gl']:[]})
   try{await controls(browser)}finally{await browser.close()}
