@@ -7,6 +7,14 @@ from tools import mirror
 
 
 class MirrorTest(unittest.TestCase):
+    def test_binary_upload_declares_byte_length(self):
+        payload = b"\x00\xffabc"
+        with patch.object(mirror, "run", return_value="{}") as run:
+            mirror.api("https://uploads.github.com/example", "POST", data=payload)
+        args = run.call_args.args
+        self.assertIn(("-H", "Content-Length: 5"), list(zip(args, args[1:])))
+        self.assertEqual(run.call_args.kwargs["data"], payload)
+
     def test_bad_draft_does_not_block_next_release(self):
         page = b'[{"tag_name":"v2.0.0","draft":false},{"tag_name":"v1.0.0","draft":false}]'
         with patch.object(mirror, "urlopen", side_effect=[io.BytesIO(page), io.BytesIO(b"[]")]), \

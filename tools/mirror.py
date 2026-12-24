@@ -19,6 +19,9 @@ def api(path, method="GET", data=None, **fields):
     args = ["gh", "api", "-X", method, path]
     if fields:
         data = json.dumps(fields).encode()
+    elif data is not None:
+        # The release upload endpoint rejects chunked input from stdin.
+        args.extend(["-H", f"Content-Length: {len(data)}"])
     if data is not None:
         args.extend(["--input", "-", "-H", "Content-Type: " +
                      ("application/json" if fields else "application/octet-stream")])
