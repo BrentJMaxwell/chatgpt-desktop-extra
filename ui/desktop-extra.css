@@ -25,6 +25,18 @@
   mix-blend-mode: lighten;
   opacity: calc(var(--extra-strength) * .78);
 }
+:root #extra-stage[data-hex] {
+  mask-image: none;
+  mix-blend-mode: darken;
+  opacity: var(--extra-strength);
+}
+:root[data-theme="dark"] #extra-stage[data-hex] {
+  mix-blend-mode: lighten;
+  opacity: var(--extra-strength);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) #extra-stage[data-hex] { mix-blend-mode: lighten }
+}
 :root[data-extra-palette], :root[data-extra-palette] #root {
   --app-color-background-surface: var(--extra-base) !important;
   --app-color-background-surface-under: color-mix(in srgb, var(--extra-base) 94%, var(--extra-accent)) !important;

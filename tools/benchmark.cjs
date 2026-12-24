@@ -138,7 +138,7 @@ async function run(browser, system, size, name, variant) {
       await wait(250)
       return {open,count,previews,search,retained:panel.querySelectorAll('[data-scene]').length}
     }))
-    assert.equal(data.count,variant==='baseline' ? Number(process.env.BASE_COUNT||146) : 155)
+    assert.equal(data.count,variant==='baseline' ? Number(process.env.BASE_COUNT||146) : 156)
   } else {
     const state = () => page.evaluate(()=>{
       const canvas=stage.querySelector('canvas')
