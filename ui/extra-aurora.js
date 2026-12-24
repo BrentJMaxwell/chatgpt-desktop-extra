@@ -1,4 +1,4 @@
-import { context, particles, program, screen } from './extra-gpu.js'
+import { context, particles, program, rgb, screen } from './extra-gpu.js'
 
 // The same 100 ribbon segments and 60 ridge segments as the Canvas artwork.
 // Interpolate between samples instead of smoothing away the original corners.
@@ -95,10 +95,6 @@ function colours(gl, height, accent, base, glow) {
     ctx.fillRect(i*32,0,128-i*32,height)
   }
   gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, strip)
-}
-
-function rgb(hex) {
-  return [1,3,5].map(i => parseInt(hex.slice(i,i+2), 16) / 255)
 }
 
 export function original(canvas, fallback, scene) {

@@ -5,6 +5,8 @@
 - Molt Run is now **Trade Run**. Your favourites and scene settings carry over.
 - Sit between the pilots in a dimmer cockpit. The navigator wears a curved visor. The little pilot watches the traffic and occasionally glances back at you.
 - Choose **Hex Bloom** in **Scenes** or **Background**. Tiny symbols light up along moving hexagons at the sides of the window.
+- In **Hex Pulse**, narrow waves start 20 to 40 seconds apart at normal speed, averaging 30 seconds. Each wave uses one randomly selected colour, pink, cyan or yellow. Both hex scenes use the graphics processor in **Quality** with **Automatic** and switch to Canvas if WebGL2 fails.
+- Moving the mouse gently lights nearby hexes in both hex scenes. **Glass blur** softens the mesh behind open side panels.
 
 ## 0.7.0 · 21 December 2026
 

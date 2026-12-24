@@ -37,6 +37,36 @@
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) #extra-stage[data-hex] { mix-blend-mode: lighten }
 }
+/* The artwork sits above the app. Blur the mesh inside its own layer so
+   the text underneath stays sharp. Fixed anchors follow the open panels. */
+@supports (width: anchor-size(width)) {
+  :root #extra-stage[data-hex] {
+    contain: size style;
+    will-change: opacity;
+  }
+  :root[data-extra-theme] :is([data-sidebar-navigation-root]:not([data-app-shell-sidebar-open="false"] *),
+      [data-app-shell-leading-sidebar], [data-app-shell-floating-left-panel]):not([hidden], [inert],
+      [aria-hidden="true"], [data-sidebar-collapsed] *, [inert] *, [aria-hidden="true"] *) {
+    anchor-name: --extra-left;
+  }
+  :root[data-extra-theme] aside[data-app-shell-focus-area="right-panel"]:not([hidden], [inert],
+      [aria-hidden="true"], [inert] *, [aria-hidden="true"] *) {
+    anchor-name: --extra-right;
+  }
+  #extra-stage[data-hex]::before, #extra-stage[data-hex]::after {
+    content: "";
+    position: fixed;
+    z-index: 1;
+    top: anchor(top, 0px);
+    left: anchor(left, 0px);
+    width: anchor-size(width, 0px);
+    height: anchor-size(height, 0px);
+    backdrop-filter: blur(var(--extra-blur));
+    position-visibility: anchor-visible;
+  }
+  #extra-stage[data-hex]::before { position-anchor: --extra-left }
+  #extra-stage[data-hex]::after { position-anchor: --extra-right }
+}
 :root[data-extra-palette], :root[data-extra-palette] #root {
   --app-color-background-surface: var(--extra-base) !important;
   --app-color-background-surface-under: color-mix(in srgb, var(--extra-base) 94%, var(--extra-accent)) !important;

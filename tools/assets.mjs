@@ -6,7 +6,7 @@ import { worlds } from '../ui/extra-scenes.js'
 const dest = process.argv[2]
 mkdirSync(dest, { recursive: true })
 for (const file of ['desktop-extra.js','desktop-extra.css','models.js',
-    ...['scenes','motion','aurora','gpu','metrics','draw','hex','player','world','three','field',
+    ...['scenes','motion','aurora','gpu','metrics','draw','hex','hex-gpu','player','world','three','field',
       'space','pines','horizon','orbital','singularity','winter','ocean','lagoon','city','study',
       'molt','traffic','cargo','hull','fittings','instruments','bridge','brood','mantle','crew','navigator','portrait','flight',
       'environment','weather','conditions','controls','camera','binary','mesh','pack','store','object','collection','local','panel']

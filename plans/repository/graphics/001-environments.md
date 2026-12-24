@@ -20,6 +20,8 @@ or use their own model while keeping existing themes and preferences usable.
 - [x] Rename Molt Run to Trade Run while retaining the saved scene ID. Bring the planet and traffic closer, lower and dim the cockpit, and give the smaller pilot blinking eyes.
 - [x] Move the view between the pilots, shape the navigator’s face and visor for close viewing, and turn the pilot’s eyes towards the window between glances back.
 - [x] Add Hex Bloom as a Canvas scene. Check its light and dark palettes, gallery preview, motion controls and static view.
+- [x] Add a fading mouse highlight and blur the mesh behind open side panels. Test panel resizing, reduced motion and both renderers.
+- [x] Accelerate Hex Bloom with WebGL2 and add Hex Pulse. Check that each wave keeps one randomly selected colour. Check the narrower band and verify intervals of 20 to 40 seconds, averaging 30 seconds. Check Canvas fallback and frame timing at both display sizes.
 
 ## Done when
 
