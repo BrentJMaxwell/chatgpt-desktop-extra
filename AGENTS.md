@@ -10,6 +10,8 @@ Confirm the requested outcome and ask only about choices that change scope or ri
 - Keep the desktop, profiles and settings intact. Test with invented data in isolation.
 - Keep secrets, personal data, upstream binaries and account screenshots out of Git and review notes.
 - Get explicit permission for spending, publishing, live changes, messages and deletion.
+  The GitHub release mirror runs automatically. Start or rerun it without further approval
+  for releases already published on Gitea. Keep tag and checksum checks enabled.
 - Add a regression test for changed behaviour. Update the relevant guide, plan and changelog.
 - Run [the checks](docs/TESTING.md) and `scg-review:pre-commit-review` before each commit.
   If a required skill is unavailable, report the gap. Never claim an unrun check or bypass a hook.

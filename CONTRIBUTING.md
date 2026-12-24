@@ -127,6 +127,8 @@ Keep Actions enabled. Check for disabled schedules after long periods without ac
 For a missed release, open **Actions**, select **Auto: Mirror Gitea releases**
 and choose **Run workflow** on `main`. Check the logs and any existing draft first.
 A matching partial draft resumes. A failed release leaves the job red while other releases continue.
+If the log says `Bad Content-Length`, check that the upload sends the file size in bytes.
+Keep the matching draft and start a new run on the corrected `main` revision.
 For a mismatch, compare the draft with the source manifest. Preserve the draft and
 get approval before replacing damaged files. Never move an existing tag.
 Compare the public downloads with Gitea after recovery.
