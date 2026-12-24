@@ -93,3 +93,7 @@
 - Animate Northern lights, First snow, Afterglow and Deep orbit with controls for colour, speed, intensity and blur.
 - Search model IDs, filter by provider prefix and star favourites in the Codex picker.
 - Check the desktop layout before preparing a new cached build.
+
+## Distribution changes
+
+- 24 December 2026 · Added an hourly GitHub job to copy new Gitea release notes and downloads.
