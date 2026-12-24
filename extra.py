@@ -22,7 +22,7 @@ APP = Path(__file__).resolve().parent
 SOURCE_TREE = (APP / 'tools/assets.mjs').is_file()
 ASSETS = APP / ('dist' if SOURCE_TREE else 'ui')
 PICKER = APP / 'picker.cjs'
-VERSION = "0.7.0"
+VERSION = "0.8.0"
 PROC = Path("/proc")
 TAG = '<script type="module" src="/assets/desktop-extra.js"></script>'
 
