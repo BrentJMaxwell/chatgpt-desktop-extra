@@ -138,7 +138,7 @@ async function run(browser, system, size, name, variant) {
       await wait(250)
       return {open,count,previews,search,retained:panel.querySelectorAll('[data-scene]').length}
     }))
-    assert.equal(data.count,variant==='baseline' ? Number(process.env.BASE_COUNT||146) : 155)
+    assert.equal(data.count,variant==='baseline' ? Number(process.env.BASE_COUNT||146) : 157)
   } else {
     const state = () => page.evaluate(()=>{
       const canvas=stage.querySelector('canvas')
@@ -201,7 +201,7 @@ async function run(browser, system, size, name, variant) {
         [Math.round(width*deviceScaleFactor),Math.round(height*deviceScaleFactor)])
     }
     data.callbacksPerSec=num((second.ticks-first.ticks)/dt)
-    if(renderer && renderer!=='auto' && ['aurora','winter','sunset','orbit'].includes(scene)) assert.equal(second.renderer,renderer)
+    if(renderer && renderer!=='auto' && ['aurora','winter','sunset','orbit','hex-bloom','hex-pulse'].includes(scene)) assert.equal(second.renderer,renderer)
     assert(first.focus && second.focus)
     const changed = first.draws !== second.draws || first.at !== second.at
     assert.equal(changed,name!=='paused' && variant!=='static',JSON.stringify({first,second,data}))

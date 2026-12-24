@@ -1,5 +1,6 @@
 import * as T from './extra-three.js'
 import { mesh } from './extra-space.js'
+import { fitSkull, portrait } from './extra-portrait.js'
 
 // Only bundled assets have maps. Keep local GLB imports geometry only.
 export async function textures({atlas,normal,material}){
@@ -20,11 +21,33 @@ void main(){
   mat4 bind=bones[int(joint.x)]*(1.-joint.z)+bones[int(joint.y)]*joint.z;
   vec3 p=position;
   #ifdef PELAGIC
+    // Shorten the mantle above the harness. Move the stalks and gills
+    // with it, leaving the tentacles and their grip in the bind pose.
+    float side=sign(p.x);
+    float outer=smoothstep(.12,.205,abs(p.x+.022));
+    float stalk=outer*smoothstep(.24,.36,p.y);
+    float tuft=outer*smoothstep(.09,.2,p.y);
+    vec3 dome=p;
+    dome.y-=.45*max(0.,p.y+.016);
+    dome.xz*=1.-.24*smoothstep(-.16,.02,p.y)+.36*smoothstep(.15,.45,p.y);
+    if(joint.y>=5.)dome=mix(dome,p,joint.z*smoothstep(.265,.36,abs(p.x)));
+    vec3 lifted=p-vec3(side*.065,.108,0.);
+    p=mix(dome,p-vec3(side*.041,.081,0.),tuft);
+    p=mix(p,lifted,stalk);
     float crest=smoothstep(-.13,.4,p.y);
     p.xz*=1.+.018*crest*sin(2.5*t+p.y*8.);
     p.x-=.051*smoothstep(.195,.258,p.x)*smoothstep(-.188,-.321,p.y);
     p.z+=.036*smoothstep(-.19,-.39,p.y);
     p.x+=.012*sin(t*2.+p.y*11.+p.z*7.)*smoothstep(.12,.48,-p.y);
+    if((joint.y==1.||joint.y==2.)&&joint.z>.4&&abs(position.x)>.18){
+      // Blend the end of each stalk into the centre of its eye.
+      float neck=smoothstep(.32,.384,position.y);
+      vec3 centre=vec3(side*.198-.018,.312,.028);
+      vec3 offset=position-vec3(side*.263-.018,.42,.044);
+      vec3 tip=centre+vec3(offset.x*.26,min(0.,offset.y*.39),offset.z*.2);
+      p=mix(p,tip,neck);
+      bind=(1.-neck)*bind+neck*bones[int(joint.y)];
+    }
   #endif
   point=(modelMatrix*bind*vec4(p,1.)).xyz;
   n=normalMatrix*mat3(bind)*normal*mat3(viewMatrix);
@@ -77,6 +100,9 @@ void main(){
   // Roll off reflections on the white ceramic plates under the sun.
   vec3 over=max(colour-.69,0.);
   colour=min(colour,.69)+over/(1.+over*3.2);
+  colour*=vec3(.61,.65,.73);
+  colour*=.76;
+  colour+=vec3(.99,.47,.25)*pow(key,3.)*(.085+.31*edge);
   gl_FragColor=vec4(colour+dither(),1.);
 }`
 
@@ -103,7 +129,10 @@ export function geometry({vertices,triangles},rigged=false){
 
 export function character(w,cabin,asset,maps,unit=1,alien=false){
   const geo=geometry(asset,true)
-  if(!alien)geo.translate(0,-.36,-.019)
+  if(!alien){
+    fitSkull(geo)
+    geo.translate(0,-.36,-.019)
+  }
   geo.scale(unit,unit,unit)
   const bones=Array.from({length:8},()=>new T.Matrix4())
   // Lighting presets add uniforms lazily. Inherit those updates while each
@@ -117,6 +146,7 @@ export function character(w,cabin,asset,maps,unit=1,alien=false){
   const defines=alien?{PELAGIC:1}:{}
   const obj=mesh(w,geo,fragment,{side:T.DoubleSide,uniforms,defines},vertex,cabin)
   obj.frustumCulled=false
+  if(!alien)portrait(w,cabin,bones[1],unit)
   return bones
 }
 

@@ -1,5 +1,7 @@
 import { svgFor, themes, animated } from './extra-scenes.js'
 import { original } from './extra-aurora.js'
+import { hexRenderer } from './extra-hex-gpu.js'
+import { hexPointer } from './extra-hex.js'
 import { monitor } from './extra-metrics.js'
 import { player, showWorld } from './extra-player.js'
 
@@ -9,7 +11,7 @@ export function motion(stage, preview, draw) {
   const mini = surface(preview)
   const chooseWorld = player(update)
   let frame, elapsed = 0, started, next, skip, current, state
-  let battery, busyUntil = 0, stats
+  let battery, busyUntil = 0, stats, pointer
   function clock(now) {
     return elapsed + (started == null ? 0 : (now - started) * state.speed)
   }
@@ -22,7 +24,8 @@ export function motion(stage, preview, draw) {
     const canvas = view.canvas
     if (!canvas) return
     try {
-      draw(canvas, current, state.palette, time / 1000, state.profile, view.size, view.shader, state.environment)
+      draw(canvas, current, state.palette, time / 1000, state.profile, view.size, view.shader,
+        state.environment, view === main ? pointer?.sample() : undefined)
     } catch (error) {
       if (!view.shader) throw error
       if (view.world) view.world.fail()
@@ -60,6 +63,11 @@ export function motion(stage, preview, draw) {
     current = options.scene
     cancelAnimationFrame(frame)
     const running = state.play && !document.hidden && document.hasFocus()
+    if (running && themes[current].hex && !stage.hidden && !state.open) pointer ??= hexPointer()
+    else {
+      pointer?.dispose()
+      pointer = null
+    }
     started = running ? now : null
     const active = state.open && !state.metrics ? mini : main
     const useWorld = themes[current].category === 'world' && (!stage.hidden || state.open)
@@ -94,7 +102,7 @@ export function motion(stage, preview, draw) {
     const view = { animations: [], canvas: null, size: null, show, fallback }
     function mount(gpu) {
       const canvas = document.createElement('canvas')
-      if (gpu) view.shader = original(canvas, fallback, current)
+      if (gpu) view.shader = (themes[current].hex ? hexRenderer : original)(canvas, fallback, current)
       view.canvas = canvas
       canvas.dataset.renderer = gpu ? 'gpu' : 'canvas'
       canvas.style.cssText = 'width:100%;height:100%;display:block'
@@ -124,8 +132,9 @@ export function motion(stage, preview, draw) {
         view.world = view.canvas = view.shader = null
       }
       // A separate graphics surface costs tens of MiB more on the three disc scenes.
-      const lowMemory = navigator.deviceMemory < 4 && id !== 'aurora'
-      const gpu = animated(id) && themes[id].category === 'original' && state.profile === 'quality' &&
+      const lowMemory = navigator.deviceMemory < 4 && id !== 'aurora' && !themes[id].hex
+      const canvas = themes[id].category === 'original' || themes[id].hex
+      const gpu = animated(id) && canvas && state.profile === 'quality' &&
         (state.renderer === 'gpu' || (state.renderer === 'auto' && !lowMemory))
       const nextKey = id + mode + (gpu ? '-gpu' : '')
       if (key === nextKey) {
@@ -140,7 +149,7 @@ export function motion(stage, preview, draw) {
         shadow.replaceChildren()
         view.canvas = null
         view.animations = []
-      } else if (themes[id].category === 'original') {
+      } else if (canvas) {
         view.animations = []
         if (gpu) {
           try { mount(true) } catch { fallback() }

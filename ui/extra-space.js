@@ -124,7 +124,7 @@ void main(){
   steel+=metal*(vec3(.53,.39,.24)*(lip*(.32+scar)+.14*scar)
     +vec3(1.,.55,.23)*light*light*.34+vec3(.32,.65,.87)*pow(max(0.,R.y),9.)*.36);
   steel+=bounce*(.24+.48*abs(N.z))+flyTint*.49*pass*(.11+.64*metal);
-  c=mix(steel,c*(.83+.15*pow(max(0.,dot(N,V)),2.)),glow);
+  c=mix(steel*.56,c*(.51+.12*pow(max(0.,dot(N,V)),2.)),glow);
   #endif
   #ifdef ROOM
   float lamp=length((point-vec3(-1.89,2.,1.54))*vec3(.91,1.06,1.));

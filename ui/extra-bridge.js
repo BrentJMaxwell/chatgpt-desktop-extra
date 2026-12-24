@@ -2,7 +2,7 @@ import * as T from './extra-three.js'
 import { batch, group, mesh } from './extra-space.js'
 import { model } from './extra-hull.js'
 
-const steel='#33445e', trim='#68768a', dark='#101427', black='#070a16'
+const steel='#33445e', trim='#68768a', black='#070a16'
 const amber='#ffad52', ice='#68faff'
 const {sin,PI}=Math
 
@@ -23,7 +23,8 @@ function arch(w,parent){
   lining.position.set(0,-.06,-.15)
   lining.scale.set(4.13,2.35,1)
   // A navigator's brass orrery swings from the port-side latch.
-  const charm=group(parent,-2.68,1.71,.49)
+  const mount=group(parent,-2.68,1.71,.49)
+  const charm=group(mount,0,0,0)
   const chain=batch(w,charm)
   chain.ball('#9e703f',0,0,0,.116,.144,.107)
   chain.tube('#b48859',0,-.29,0,.014,.6,.014)
@@ -38,6 +39,8 @@ function arch(w,parent){
     ring.rotation.set(pitch,.23,.42)
   }
   return t=>{
+    const scale=Math.min(1,parent.scale.x*1.5)
+    mount.scale.set(scale/parent.scale.x,scale/parent.scale.y,scale)
     charm.rotation.z=.098*sin(t*2.35)-.15*sin(.27*t)
     charm.rotation.y=.68*sin(t*1.13)
   }
@@ -61,14 +64,14 @@ function stick(w,cabin,x){
 
 export function bridge(w,cabin){
   const canopy=group(w.scene,0,0,0)
+  canopy.scale.y=1.165
   const swing=arch(w,canopy)
   const b=batch(w,cabin)
   const desk=model(w,'helm',cabin)
   desk.geometry.rotateY(-PI/2)
   desk.scale.set(4.04,4.06,4)
   desk.position.set(0,-1.23,1.55)
-  b.box(dark,0,-2.82,.6,18,3.25,.48)
-  b.box(black,0,-2.46,1.48,12,1.02,1.52)
+  b.box(black,0,-2.46,1.48,6,1.02,1.52)
   for(const s of [-1,1]){
     // Accordion boots at the base of the joysticks.
     for(let j=0;j<5;j++){
@@ -122,18 +125,20 @@ export function bridge(w,cabin){
       float light=.09+.73*edge*edge+.24*step(.44,max(grid.x,grid.y))+.42*land;
       float route=falloff((local.y-local.x*.42-.019)*290.);
       vec3 amber=vec3(1.,.43,.09)*(route+selectCourse*.53);
-      gl_FragColor=vec4(vec3(.08,.87,1.)*light+amber,1.);
+      gl_FragColor=vec4((vec3(.06,.58,.72)*light+.68*amber)*.66,1.);
     }`,{transparent:true,depthWrite:false,blending:T.AdditiveBlending},undefined,cabin)
-  globe.position.set(0,-.329,1.17)
+  const lens=.59
+  globe.position.set(0,-.553+.224*lens,1.17)
   const orbit=mesh(w,new T.RingGeometry(.297,.304,72),
-    'void main(){gl_FragColor=vec4(.42,.98,1.,1.);}',{side:T.DoubleSide},undefined,cabin)
+    'void main(){gl_FragColor=vec4(.28,.64,.71,1.);}',{side:T.DoubleSide},undefined,cabin)
   orbit.position.copy(globe.position)
+  orbit.scale.setScalar(lens)
   orbit.rotation.x=1.29
   const beacon=mesh(w,new T.SphereGeometry(.019,10,8),
     'void main(){gl_FragColor=vec4(1.,.61,.18,1.);}',{},undefined,orbit)
-  const controls={left:port.grip,right:starboard.grip,key:key.position,reach:0}
+  const controls={left:port.grip,right:starboard.grip,key:new T.Vector3(),reach:0,dashY:0}
   const smooth=x=>x<=0?0:x>=1?1:x*x*(3-2*x)
-  return t=>{
+  return (t,size)=>{
     // Take the hand off the stick, select a course, then regrip.
     const phase=t%11
     controls.reach=smooth((phase-2)/.86)*smooth((4.28-phase)/.9)
@@ -146,12 +151,17 @@ export function bridge(w,cabin){
     const steer=.26*sin(.27*t)+.13*sin(1.61*t)
     port.tilt(.36*sin(1.5*t),steer)
     starboard.tilt(-.24*sin(1.15*t)*(1-controls.reach),steer*(1-controls.reach))
+    canopy.scale.x=size
     swing(t)
-    canopy.scale.x=cabin.scale.x
     orbit.rotation.y=.3*sin(t*.72)
     beacon.position.set(.3*Math.cos(t*1.42),.3*sin(t*1.42),0)
     globe.rotation.y=t*.45+smooth((phase-2.96)/1.22)*2*PI
-    globe.scale.setScalar(1+.28*press)
+    globe.scale.setScalar(lens*(1+.28*press))
+    // Convert the control positions to the pilots' space without moving the switch.
+    controls.dashY=cabin.position.y
+    controls.left.add(cabin.position)
+    controls.right.add(cabin.position)
+    controls.key.copy(key.position).add(cabin.position)
     return controls
   }
 }

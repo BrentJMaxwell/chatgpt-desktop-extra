@@ -20,17 +20,23 @@ export const worlds = {
   'tropical-lagoon': ['Tropical Lagoon','#4de2da','#042836','#037576'],
   'cosy-study': ['Cosy Study','#f7be74','#261817','#884516'],
   'black-hole': ['Black Hole','#ff9472','#100e25','#a53d28'],
-  'molt-run': ['Molt Run','#65fbe8','#0b1428','#046b77']
+  'molt-run': ['Trade Run','#65fbe8','#0b1428','#046b77']
 }
 for (const [id, [name,accent,base,day]] of Object.entries(worlds)) {
   themes[id] = { name, category:'world', dark:[accent,base,'#eef4ff','#b5c2d7'],
     light:[day,'#f3f6fb','#142036','#445268'] }
 }
+themes['hex-bloom'] = {
+  name: 'Hex Bloom', category: 'scene', hex: true,
+  dark: ['#ffed76', '#000000', '#f7f5ed', '#c4c1b8'],
+  light: ['#805900', '#faf9f5', '#211f1a', '#59564d']
+}
+themes['hex-pulse'] = { ...themes['hex-bloom'], name: 'Hex Pulse' }
 Object.assign(themes, library)
 
 export function animated(id) {
   const theme = themes[id]
-  return id !== 'off' && (['original','world','gaming'].includes(theme.category) || !!theme.darkArt)
+  return id !== 'off' && (theme.hex || ['original','world','gaming'].includes(theme.category) || !!theme.darkArt)
 }
 
 export async function svgFor(id, mode) {

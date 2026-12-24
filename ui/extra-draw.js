@@ -1,12 +1,14 @@
+import { hexBloom, pulseAt } from './extra-hex.js'
+
 // Keep geometry in the original design coordinates, independent of backing resolution.
 const geometry = new WeakMap()
 const sizes = new WeakMap()
 
-export function draw(canvas, scene, [, accent, base, glow], time, profile = 'quality', size, shader, environment) {
+export function draw(canvas, scene, [, accent, base, glow], time, profile = 'quality', size, shader, environment, pointer) {
   // ResizeObserver and the scale watcher invalidate these physical measurements.
   const box = sizes.get(canvas)
   if (shader && box && box.size === size && box.scale === devicePixelRatio && box.profile === profile)
-    return shader(time, box.width, box.height, accent, base, glow, environment)
+    return shader(time, box.width, box.height, accent, base, glow, environment, pointer)
   const rect = canvas.getBoundingClientRect()
   if (!rect.width || !rect.height) return
   // Some Chromium surfaces report a logical box even at fractional scale.
@@ -28,11 +30,14 @@ export function draw(canvas, scene, [, accent, base, glow], time, profile = 'qua
   }
   if (shader) {
     if (size) sizes.set(canvas, {width, height, scale:devicePixelRatio, size, profile})
-    return shader(time, width, height, accent, base, glow, environment)
+    return shader(time, width, height, accent, base, glow, environment, pointer)
   }
   const ctx = canvas.getContext('2d', {alpha: false})
   if (!ctx) return
   ctx.setTransform(physicalWidth / width, 0, 0, physicalHeight / height, 0, 0)
+  if (scene === 'hex-bloom' || scene === 'hex-pulse') {
+    return hexBloom(ctx, width, height, time, base, glow, accent, scene === 'hex-pulse' && pulseAt(time), pointer)
+  }
   const key = [width, height, accent, base, glow].join()
   let cached = geometry.get(canvas)
   if (cached?.key !== key) {
