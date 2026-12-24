@@ -32,6 +32,10 @@ export function context(canvas, fallback, initialise, depth = false) {
   return draw
 }
 
+export function rgb(hex) {
+  return [1,3,5].map(i => parseInt(hex.slice(i,i+2), 16) / 255)
+}
+
 export const screen = `
 void main() {
   vec2 p = vec2(gl_VertexID == 1 ? 3. : -1., gl_VertexID == 2 ? 3. : -1.);

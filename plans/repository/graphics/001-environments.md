@@ -19,6 +19,8 @@ or use their own model while keeping existing themes and preferences usable.
 - [x] 0.7.0 · Add Molt Run with two remeshed crew members, three passing ship designs and rotating mineral fragments. Fit the remeshed canopy and console around the crew. Link the curved gauges and cockpit lighting to the flight.
 - [x] Rename Molt Run to Trade Run while retaining the saved scene ID. Bring the planet and traffic closer, lower and dim the cockpit, and give the smaller pilot blinking eyes.
 - [x] Add Hex Bloom as a Canvas scene. Check its light and dark palettes, gallery preview, motion controls and static view.
+- [x] Add a fading mouse highlight and blur the mesh behind open side panels. Test panel resizing, reduced motion and both renderers.
+- [x] Accelerate Hex Bloom with WebGL2 and add Hex Pulse. Check that each wave keeps one randomly selected colour. Check the narrower band and verify intervals of 20 to 40 seconds, averaging 30 seconds. Check Canvas fallback and frame timing at both display sizes.
 
 ## Done when
 

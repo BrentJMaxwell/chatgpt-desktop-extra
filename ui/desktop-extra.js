@@ -248,7 +248,7 @@ function startExtras() {
           '/assets/extra-still-' + art + '.svg'
         thumbnails.observe(image)
         sample.append(image)
-      } else if (theme.canvas || (theme.category === 'original' && animated(id))) {
+      } else if (theme.hex || (theme.category === 'original' && animated(id))) {
         const thumbnail = document.createElement('canvas')
         thumbnail.style.cssText = 'width:100%;height:100%;display:block'
         sample.append(thumbnail)
@@ -315,7 +315,7 @@ function startExtras() {
     const moving = animated(scene), world = themes[scene].category === 'world'
     stage.hidden = !moving || prefs.strength === 0
     stage.toggleAttribute('data-3d', world)
-    stage.toggleAttribute('data-hex', scene === 'hex-bloom')
+    stage.toggleAttribute('data-hex', !!themes[scene].hex)
     root.toggleAttribute('data-extra-theme', !stage.hidden)
     root.toggleAttribute('data-extra-palette', theme.category !== 'original')
     for (const [name, value] of Object.entries({
@@ -328,9 +328,9 @@ function startExtras() {
     profile.value = prefs.profile
     pacing.value = prefs.pacing
     renderer.value = prefs.renderer
-    const original = moving && themes[scene].category === 'original'
-    renderer.parentElement.hidden = world ? prefs.profile === 'static' : prefs.profile !== 'quality' || !original
-    pacing.parentElement.hidden = prefs.profile !== 'quality' || !(original || themes[scene].canvas || (world && prefs.renderer !== 'canvas'))
+    const accelerated = moving && (themes[scene].category === 'original' || themes[scene].hex)
+    renderer.parentElement.hidden = world ? prefs.profile === 'static' : prefs.profile !== 'quality' || !accelerated
+    pacing.parentElement.hidden = prefs.profile !== 'quality' || !(accelerated || (world && prefs.renderer !== 'canvas'))
     expand.hidden = !world || !metrics.hidden
     if (selected !== prefs.scene) {
       cards.get(selected)?.setAttribute('aria-pressed', false)
@@ -340,7 +340,7 @@ function startExtras() {
     find('strong').textContent = local.active?.pack.name ?? (world ? themes[scene].name : theme.name)
     save.hidden = Boolean(local.active)
     find('.extra-choice span').textContent = local.active ? 'Local scene' : theme.category === 'world' ? '3D environment' :
-      theme.category === 'original' || theme.canvas ? 'Desktop Extra' : 'Claude Desktop Extra'
+      theme.category === 'original' || theme.hex ? 'Desktop Extra' : 'Claude Desktop Extra'
     find('.extra-preview').classList.toggle('is-static', !moving)
     save.textContent = favourites.has(prefs.scene) ? '★ Saved' : '☆ Save'
     save.setAttribute('aria-pressed', favourites.has(prefs.scene))

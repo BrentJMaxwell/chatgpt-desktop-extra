@@ -4,7 +4,7 @@ The colour data and the Scenes and Linux backdrops are adapted from [Claude Desk
 
 The first 20 imported Scenes use Anthropic's theme-examples artwork under [Apache 2.0](licenses/Apache-2.0.txt). This port exports SVGs, isolates styles and controls playback in the Extra picker. Colour values are mapped to ChatGPT's interface. Gaming themes use new motion artwork. No bundled game art, spinners or Ark Hangar character images are included.
 
-[Hex Bloom](ui/extra-hex.js) is original Canvas artwork inspired by the Software Combined homepage. It uses the project's [MIT licence](LICENSE) and includes no website code or assets.
+[Hex Bloom and Hex Pulse](ui/extra-hex.js) are original works inspired by the Software Combined homepage. The Canvas and [WebGL2](ui/extra-hex-gpu.js) versions use the project's [MIT licence](LICENSE) and include no website code or assets.
 
 To refresh the data, review the upstream checkout and run `node tools/import-themes.cjs /path/to/reviewed/checkout`. This command runs the upstream scene generator locally. Inspect changes to the generated data before packaging.
 
