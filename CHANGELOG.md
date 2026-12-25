@@ -1,6 +1,6 @@
 # Changelog
 
-**Unreleased**
+## 0.8.1 · 25 December 2026
 
 - Hex Bloom and Hex Pulse now blur the moving pattern behind open side panels. Colour waves show through the frosted glass while text stays sharp.
 
