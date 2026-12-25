@@ -66,7 +66,9 @@ Already have the dependencies? Run `./extra.py --sandbox` directly from the chec
 
 **Hex Bloom and Hex Pulse.** Search for **Hex** in **Scenes**. In Hex Bloom, tiny characters trace a shifting hexagonal mesh. Hex Pulse adds a narrow wave that bends across part of the mesh and fades. Each wave randomly picks one colour and keeps it throughout. It can be pink, cyan or yellow. At normal speed each wave lasts nine seconds. The first starts immediately. The next waves start 20 to 40 seconds apart, averaging 30 seconds. Increase **Backdrop** for a stronger pattern. Choose either scene under **Background** to keep your current palette.
 
-Move the mouse over either hex background to light nearby edges and symbols. The light fades when you stop. **Pause**, **Static** and reduced motion disable the effect. **Glass blur** turns the mesh behind open side panels into soft, moving pools of colour. The panel text stays sharp. Set it to zero to see the individual hexes again.
+Move the mouse over either hex background to light nearby edges and symbols. The light fades when you stop. **Pause**, **Static** and reduced motion disable the effect.
+
+Hex Bloom and Hex Pulse share a **Glass blur** setting that starts at 10 px. The blur fades gradually towards the chat, leaving the centre clear and the panel text sharp. Set it to zero for a crisp mesh across the whole window. Other backgrounds keep their own blur setting.
 
 **3D environments.** Select **3D environments** in the collection list or pair a palette with a 3D scene under **Background**. Choose **Expand** to see the scene across the window. Press Escape to return to the gallery. Press it again to close the gallery.
 

@@ -30,6 +30,11 @@ or use their own model while keeping existing themes and preferences usable.
 
 - [x] Blur the hex mesh behind both panels while preserving moving colour and sharp text. Check both palettes and zero blur.
 
+### Unreleased
+
+- [x] Reduce the blur behind both hex panels and fade it across the inner 64% of each panel. Keep opacity unchanged and the centre clear.
+- [x] Start both hex backgrounds at 10 px on the Glass blur control. Remember later adjustments separately from other backgrounds.
+
 ## Done when
 
 Verify each implementation step in the gallery and packaged app. Check
