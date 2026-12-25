@@ -1,6 +1,6 @@
 # Changelog
 
-**Unreleased**
+## 0.8.2 · 25 December 2026
 
 - Hex Bloom and Hex Pulse share a Glass blur setting that starts at 10 px. The lighter blur fades gradually into the chat. Panel opacity and the blur setting for other backgrounds stay the same.
 
