@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.8.1 · 25 December 2026
+
+- Hex Bloom and Hex Pulse now blur the moving pattern behind open side panels. Colour waves show through the frosted glass while text stays sharp.
+
 ## 0.8.0 · 24 December 2026
 
 - Molt Run is now **Trade Run**. Your favourites and scene settings carry over.

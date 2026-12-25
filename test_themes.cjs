@@ -44,14 +44,24 @@ async function checkHexInteraction(browser,renderer) {
   })
   const panels=()=>page.evaluate(()=>['::before','::after'].map(side=>{
     const s=getComputedStyle(stage.host,side)
-    return [s.left,s.width,s.backdropFilter]
+    return [s.left,s.width,s.backdropFilter.split(' ')[0]]
   }))
-  assert.deepEqual(await panels(),[['0px','204px','blur(8px)'],['915px','285px','blur(8px)']])
+  const glass=await page.evaluate(()=>['::before','::after'].map(side=>{
+    const {opacity,maskImage,backgroundColor}=getComputedStyle(stage.host,side)
+    return {opacity,maskImage,backgroundColor}
+  }))
+  for(const layer of glass) {
+    assert.equal(layer.opacity,'1','Do not mix sharp symbols back into the frosted mesh')
+    assert.equal(layer.backgroundColor,'rgba(0, 0, 0, 0)','Keep the glass untinted')
+  }
+  assert.deepEqual(await panels(),[['0px','204px','blur(12px)'],['915px','285px','blur(12px)']])
+  assert.match(glass[0].maskImage,/linear-gradient\(to left, rgba\(0, 0, 0, 0\)/)
+  assert.match(glass[1].maskImage,/linear-gradient\(to right, rgba\(0, 0, 0, 0\)/)
   await page.evaluate(()=>{
     document.querySelector('[data-app-shell-frame]').dataset.appShellSidebarOpen='false'
     document.querySelector('[data-app-shell-focus-area]').style.width='205px'
   })
-  assert.deepEqual(await panels(),[['0px','0px','blur(8px)'],['995px','205px','blur(8px)']])
+  assert.deepEqual(await panels(),[['0px','0px','blur(12px)'],['995px','205px','blur(12px)']])
   await page.evaluate(()=>document.querySelector('[data-app-shell-focus-area]').inert=true)
   assert.equal((await panels())[1][1],'0px')
   // Read the centre during the same frame as the GPU draw, before buffer discard.
