@@ -18,6 +18,8 @@ safe to share. Test the on-screen recovery path in a temporary profile.
 
 ## Background controls
 
+Hex Bloom and Hex Pulse share `hexBlur` in the saved appearance. It applies whenever either is the active background, including under a different palette. Accept whole numbers from 0 to 24 px. Use 10 px for missing or invalid values. Other backgrounds use the existing `blur` value.
+
 - Keep the Canvas option and automatic fallback available when WebGL2 fails.
 - Show the current renderer and fallback reason in diagnostics. Keep measurements local.
 - Share one active 3D surface with the preview. Offer a still and a way to retry after context loss.

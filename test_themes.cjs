@@ -31,9 +31,38 @@ async function checkHex(browser) {
   await page.close()
 }
 
+async function checkHexBlur(browser) {
+  const {page,errors}=await fixture(browser,process.env.EXTRA_ASSETS||'dist',{scene:'aurora',blur:17})
+  const expectBlur=async value=>{
+    assert.equal(await page.inputValue('[name=blur]'),String(value))
+    assert.equal(await page.evaluate(()=>document.documentElement.style.getPropertyValue('--extra-blur')),value+'px')
+  }
+  await page.click('#extra-toggle')
+  await expectBlur(17)
+  await page.selectOption('[name=background]','hex-pulse')
+  await expectBlur(10)
+  await page.click('[data-scene="hex-bloom"]')
+  await expectBlur(10)
+  await page.locator('[name=blur]').press('Home')
+  await expectBlur(0)
+  await page.reload()
+  await page.click('#extra-toggle')
+  await page.click('[data-scene="hex-pulse"]')
+  await expectBlur(0)
+  await page.selectOption('[name=background]','aurora')
+  await expectBlur(17)
+  await page.evaluate(()=>localStorage.setItem('desktop-extra.appearance.v1',
+    JSON.stringify({scene:'hex-bloom',blur:17,hexBlur:99})))
+  await page.reload()
+  await page.click('#extra-toggle')
+  await expectBlur(10)
+  assert.deepEqual(errors,[])
+  await page.close()
+}
+
 async function checkHexInteraction(browser,renderer) {
   const {page,errors}=await fixture(browser,process.env.EXTRA_ASSETS||'dist',
-    {scene:'hex-bloom',renderer,strength:70,blur:8})
+    {scene:'hex-bloom',renderer,strength:70,blur:17})
   await page.waitForFunction(()=>framesPainted>2)
   assert.equal(await page.evaluate(()=>stage.firstElementChild.dataset.renderer),renderer)
   await page.evaluate(()=>{
@@ -51,17 +80,29 @@ async function checkHexInteraction(browser,renderer) {
     return {opacity,maskImage,backgroundColor}
   }))
   for(const layer of glass) {
-    assert.equal(layer.opacity,'1','Do not mix sharp symbols back into the frosted mesh')
+    assert.equal(layer.opacity,'1','Keep full filter strength away from the fade')
     assert.equal(layer.backgroundColor,'rgba(0, 0, 0, 0)','Keep the glass untinted')
+    const stops=Array.from(layer.maskImage.matchAll(/([\d.]+)%/g),m=>Number(m[1]))
+    assert(stops.length>=5 && stops.at(-1)>=60,'Ease the blur across most of each panel')
   }
-  assert.deepEqual(await panels(),[['0px','204px','blur(12px)'],['915px','285px','blur(12px)']])
+  assert.deepEqual(await panels(),[['0px','204px','blur(3.75px)'],['915px','285px','blur(3.75px)']])
   assert.match(glass[0].maskImage,/linear-gradient\(to left, rgba\(0, 0, 0, 0\)/)
   assert.match(glass[1].maskImage,/linear-gradient\(to right, rgba\(0, 0, 0, 0\)/)
+  const setBlur=value=>page.evaluate(value=>{
+    const slider=document.querySelector('#extra-panel [name=blur]')
+    slider.value=value
+    slider.dispatchEvent(new Event('input'))
+  },value)
+  await setBlur(0)
+  assert.deepEqual((await panels()).map(side=>side[2]),['blur(0px)','blur(0px)'])
+  await setBlur(24)
+  assert.deepEqual((await panels()).map(side=>side[2]),['blur(9px)','blur(9px)'])
+  await setBlur(8)
   await page.evaluate(()=>{
     document.querySelector('[data-app-shell-frame]').dataset.appShellSidebarOpen='false'
     document.querySelector('[data-app-shell-focus-area]').style.width='205px'
   })
-  assert.deepEqual(await panels(),[['0px','0px','blur(12px)'],['995px','205px','blur(12px)']])
+  assert.deepEqual(await panels(),[['0px','0px','blur(3px)'],['995px','205px','blur(3px)']])
   await page.evaluate(()=>document.querySelector('[data-app-shell-focus-area]').inert=true)
   assert.equal((await panels())[1][1],'0px')
   // Read the centre during the same frame as the GPU draw, before buffer discard.
@@ -177,6 +218,7 @@ async function checkPulse(browser) {
   }
   const browser = await chromium.launch({ executablePath })
   try {
+    await checkHexBlur(browser)
     await checkHex(browser)
     await checkHexInteraction(browser,'canvas')
     if (!process.env.EXTRA_GPU) await checkPulse(browser)
