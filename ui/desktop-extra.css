@@ -26,16 +26,21 @@
   opacity: calc(var(--extra-strength) * .78);
 }
 :root #extra-stage[data-hex] {
+  --extra-invert: 1;
   mask-image: none;
   mix-blend-mode: darken;
   opacity: var(--extra-strength);
 }
 :root[data-theme="dark"] #extra-stage[data-hex] {
+  --extra-invert: 0;
   mix-blend-mode: lighten;
   opacity: var(--extra-strength);
 }
 @media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) #extra-stage[data-hex] { mix-blend-mode: lighten }
+  :root:not([data-theme="light"]) #extra-stage[data-hex] {
+    --extra-invert: 0;
+    mix-blend-mode: lighten;
+  }
 }
 /* The artwork sits above the app. Blur the mesh inside its own layer so
    the text underneath stays sharp. Fixed anchors follow the open panels. */
@@ -61,11 +66,20 @@
     left: anchor(left, 0px);
     width: anchor-size(width, 0px);
     height: anchor-size(height, 0px);
-    backdrop-filter: blur(var(--extra-blur));
+    /* Compensate for thin lines spreading out. In light mode amplify the
+       distance from white instead of black. At zero blur all gains are neutral. */
+    --frost: min(1, var(--extra-blur) / 10px);
+    backdrop-filter: blur(calc(1.5 * var(--extra-blur)))
+      saturate(calc(1 + .65 * var(--frost)))
+      invert(var(--extra-invert))
+      brightness(calc(1 + (3 - var(--extra-invert)) * var(--frost)))
+      contrast(calc(1 + .12 * var(--extra-invert) * var(--frost)))
+      invert(var(--extra-invert));
+    mask-image: linear-gradient(to var(--extra-outside), transparent, black 14px);
     position-visibility: anchor-visible;
   }
-  #extra-stage[data-hex]::before { position-anchor: --extra-left }
-  #extra-stage[data-hex]::after { position-anchor: --extra-right }
+  #extra-stage[data-hex]::before { position-anchor: --extra-left; --extra-outside: left }
+  #extra-stage[data-hex]::after { position-anchor: --extra-right; --extra-outside: right }
 }
 :root[data-extra-palette], :root[data-extra-palette] #root {
   --app-color-background-surface: var(--extra-base) !important;
