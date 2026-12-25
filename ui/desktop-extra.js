@@ -16,16 +16,16 @@ function startExtras() {
 
   const key = 'desktop-extra.appearance.v1'
   const reduced = window.matchMedia('(prefers-reduced-motion: reduce)')
-  const defaults = { profile: 'quality', pacing: 'sync', renderer: 'auto', scene: 'aurora', background: '', strength: 30, motion: !reduced.matches, speed: 1, blur: 10 }
+  const defaults = { profile: 'quality', pacing: 'sync', renderer: 'auto', scene: 'aurora', background: '', strength: 30, motion: !reduced.matches, speed: 1, blur: 10, hexBlur: 10 }
   let prefs = { ...defaults }
+  const setting = name => name === 'blur' && themes[prefs.background || prefs.scene].hex ? 'hexBlur' : name
   let environments = {}
   let restore
   try {
     const saved = JSON.parse(localStorage.getItem(key))
     if (saved && Object.hasOwn(themes, saved.scene)) {
-      for (const field of Object.keys(defaults)) {
-        if (typeof saved[field] === typeof defaults[field]) prefs[field] = saved[field]
-      }
+      for (const field of Object.keys(defaults)) if (typeof saved[field] === typeof defaults[field]) prefs[field] = saved[field]
+      if (!Number.isInteger(prefs.hexBlur) || prefs.hexBlur < 0 || prefs.hexBlur > 24) prefs.hexBlur = defaults.hexBlur
       if (!['quality','balanced','efficiency','static'].includes(prefs.profile)) prefs.profile = 'quality'
       if (!['sync','smooth','original'].includes(prefs.pacing)) prefs.pacing = defaults.pacing
       if (!['auto','gpu','canvas'].includes(prefs.renderer)) prefs.renderer = defaults.renderer
@@ -320,7 +320,7 @@ function startExtras() {
     root.toggleAttribute('data-extra-palette', theme.category !== 'original')
     for (const [name, value] of Object.entries({
       accent: prefs.accent || accent, base, ink, muted: muted || ink,
-      blur: prefs.blur + 'px', strength: prefs.strength / 100
+      blur: prefs[setting('blur')] + 'px', strength: prefs.strength / 100
     })) root.style.setProperty('--extra-' + name, value)
     colour.value = prefs.accent || accent
     colour.disabled = background.disabled = off
@@ -348,7 +348,7 @@ function startExtras() {
     play.textContent = prefs.motion ? 'Ⅱ  Pause' : '▷  Play'
     for (const range of ranges) {
       range.disabled = off || (!moving && range.name !== 'blur') || (range.name === 'speed' && play.hidden)
-      range.value = prefs[range.name]
+      range.value = prefs[setting(range.name)]
       range.nextElementSibling.value = range.value + ({ strength: '%', speed: '×', blur: 'px' })[range.name]
     }
     if (savePrefs) {
@@ -384,7 +384,7 @@ function startExtras() {
   play.onclick = () => { prefs.motion = !prefs.motion; apply() }
   colour.oninput = () => { prefs.accent = colour.value; apply() }
   for (const range of ranges) {
-    range.oninput = () => { prefs[range.name] = Number(range.value); apply() }
+    range.oninput = () => { prefs[setting(range.name)] = Number(range.value); apply() }
   }
   window.addEventListener('keydown', event => {
     if (event.ctrlKey && event.shiftKey && event.code === 'Comma' && !event.repeat) {
